@@ -40,6 +40,14 @@ public class LaboratorioDAO {
         return buscarUm(c, "SELECT " + COLUNAS + " FROM laboratorios WHERE codigo = ?", ps -> ps.setString(1, codigo));
     }
 
+    /**
+     * Duas requisições para o mesmo laboratório passam a ser atendidas em fila:
+     * a segunda espera a primeira terminar o commit e então enxerga a reserva já gravada.
+     */
+    public Optional<Laboratorio> buscarParaReserva(Connection c, long id) throws SQLException {
+        return buscarUm(c, "SELECT " + COLUNAS + " FROM laboratorios WHERE id = ? FOR UPDATE", ps -> ps.setLong(1, id));
+    }
+
     public List<Laboratorio> listar(Connection c, boolean somenteAtivos) throws SQLException {
         String sql = "SELECT " + COLUNAS + " FROM laboratorios"
                 + (somenteAtivos ? " WHERE ativo = TRUE" : "") + " ORDER BY codigo";
