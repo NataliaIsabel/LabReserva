@@ -4,8 +4,9 @@ import java.sql.Connection;
 import java.sql.SQLException;
 
 /**
- * De onde vêm as conexões. Os serviços só conhecem esta interface,
- * então trocar DriverManager por JNDI (tema N) não muda nenhum serviço.
+ * De onde vêm as conexões. Na web: JndiConnectionFactory (pool do Tomcat).
+ * No importador de linha de comando: cli.ConexaoLinhaDeComando (DriverManager).
+ * Os serviços só conhecem esta interface.
  */
 @FunctionalInterface
 public interface ConnectionFactory {
