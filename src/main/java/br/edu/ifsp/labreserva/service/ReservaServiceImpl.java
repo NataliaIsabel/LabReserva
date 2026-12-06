@@ -44,6 +44,7 @@ public class ReservaServiceImpl implements ReservaService {
     // =====================================================================
     @Override
     public Reserva reservar(UsuarioLogadoDTO usuario, Reserva r) {
+        Permissoes.exigirLogado(usuario);
         exigirValida(validator.validar(r));                        // 400
         r.setUsuarioId(usuario.getId());
         r.setUsuarioNome(usuario.getNome());
@@ -75,8 +76,9 @@ public class ReservaServiceImpl implements ReservaService {
     // =====================================================================
     @Override
     public List<Reserva> reservarRecorrente(UsuarioLogadoDTO usuario, Reserva base, Integer semanasPedidas) {
+        Permissoes.exigirLogado(usuario);
         if (!usuario.getPerfil().podeReservaRecorrente()) {
-            throw new RegraNegocioException("Reserva recorrente é permitida apenas para professor ou administrador.");
+            throw new AcessoNegadoException("Reserva recorrente é permitida apenas para professor ou administrador."); // 403
         }
         List<String> erros = validator.validar(base);
         erros.addAll(validator.validarSemanas(semanasPedidas));
@@ -131,11 +133,12 @@ public class ReservaServiceImpl implements ReservaService {
     // =====================================================================
     @Override
     public void cancelar(UsuarioLogadoDTO usuario, long reservaId) {
+        Permissoes.exigirLogado(usuario);
         Transacao.executar(fabrica, c -> {
             Reserva r = buscar(c, reservaId);
             boolean dono = r.getUsuarioId() == usuario.getId();
             if (!dono && !usuario.isAdmin()) {
-                throw new RegraNegocioException("Você só pode cancelar as suas reservas.");
+                throw new AcessoNegadoException("Você só pode cancelar as suas reservas.");          // 403
             }
             if (!r.getStatus().isAtiva()) {
                 throw new RegraNegocioException("Só é possível cancelar reservas pendentes ou confirmadas.");
@@ -154,6 +157,7 @@ public class ReservaServiceImpl implements ReservaService {
     // =====================================================================
     @Override
     public void aprovar(UsuarioLogadoDTO usuario, long reservaId) {
+        Permissoes.exigirAdmin(usuario);
         Transacao.executar(fabrica, c -> {
             Reserva r = buscar(c, reservaId);
             travarLaboratorio(c, r.getLaboratorioId());
@@ -176,6 +180,7 @@ public class ReservaServiceImpl implements ReservaService {
 
     @Override
     public void recusar(UsuarioLogadoDTO usuario, long reservaId) {
+        Permissoes.exigirAdmin(usuario);
         Transacao.executar(fabrica, c -> {
             Reserva r = buscar(c, reservaId);
             exigirPendente(r);
@@ -190,21 +195,25 @@ public class ReservaServiceImpl implements ReservaService {
 
     @Override
     public List<Reserva> agenda(UsuarioLogadoDTO usuario, long laboratorioId, LocalDate de, LocalDate ate) {
+        Permissoes.exigirLogado(usuario);
         return Transacao.ler(fabrica, c -> reservaDAO.agenda(c, laboratorioId, de, ate));
     }
 
     @Override
     public List<Reserva> minhasReservas(UsuarioLogadoDTO usuario) {
+        Permissoes.exigirLogado(usuario);
         return Transacao.ler(fabrica, c -> reservaDAO.doUsuario(c, usuario.getId()));
     }
 
     @Override
     public List<Reserva> pendentes(UsuarioLogadoDTO usuario) {
+        Permissoes.exigirAdmin(usuario);
         return Transacao.ler(fabrica, reservaDAO::pendentes);
     }
 
     @Override
     public List<Reserva> listar(UsuarioLogadoDTO usuario, String status, Long laboratorioId) {
+        Permissoes.exigirLogado(usuario);
         if (!usuario.isAdmin()) return minhasReservas(usuario);
         StatusReserva filtro = null;
         if (status != null && !status.isBlank()) {

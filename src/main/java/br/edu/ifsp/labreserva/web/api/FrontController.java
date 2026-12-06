@@ -1,6 +1,6 @@
 package br.edu.ifsp.labreserva.web.api;
 
-import br.edu.ifsp.labreserva.service.excecao.*;
+import br.edu.ifsp.labreserva.service.excecao.AppException;
 import jakarta.servlet.annotation.WebServlet;
 import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
@@ -14,7 +14,7 @@ import java.util.logging.Logger;
 /**
  * W05: Front Controller. Um único servlet recebe /api/*, encontra o Command
  * pela combinação método + caminho e delega. Também é o ponto único de
- * tratamento de erros da API (W06): tudo vira {"erro": "..."}.
+ * tratamento de erros da API (W06 / L04): tudo vira {"erro": "..."}.
  */
 @WebServlet("/api/*")
 public class FrontController extends HttpServlet {
@@ -44,15 +44,6 @@ public class FrontController extends HttpServlet {
         }
     }
 
-    /** Exceção da aplicação -> status HTTP. */
-    private int status(RuntimeException e) {
-        if (e instanceof DadosInvalidosException) return 400;
-        if (e instanceof CredenciaisInvalidasException) return 401;
-        if (e instanceof NaoEncontradoException) return 404;
-        if (e instanceof ConflitoHorarioException) return 409;
-        return 422;   // RegraNegocioException
-    }
-
     private boolean rotaComOutroMetodo(ApiRotas.Rota rota, String[] caminho) {
         return rota.mesmoCaminho(caminho);
     }
@@ -60,9 +51,8 @@ public class FrontController extends HttpServlet {
     private void executar(Command command, ApiContexto ctx, HttpServletResponse resp) throws IOException {
         try {
             command.executar(ctx);
-        } catch (DadosInvalidosException | CredenciaisInvalidasException | NaoEncontradoException
-                 | ConflitoHorarioException | RegraNegocioException e) {
-            RespostaJson.erro(resp, status(e), e.getMessage());
+        } catch (AppException e) {
+            RespostaJson.erro(resp, MapeadorErros.status(e), e.getMessage());
         } catch (Exception e) {
             LOG.log(Level.SEVERE, "Erro inesperado na API", e);
             RespostaJson.erro(resp, 500, "Erro interno no servidor.");

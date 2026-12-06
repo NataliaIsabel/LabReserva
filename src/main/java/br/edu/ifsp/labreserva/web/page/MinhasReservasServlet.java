@@ -1,5 +1,6 @@
 package br.edu.ifsp.labreserva.web.page;
 
+import br.edu.ifsp.labreserva.service.excecao.AppException;
 import br.edu.ifsp.labreserva.web.Sessao;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -25,8 +26,7 @@ public class MinhasReservasServlet extends PaginaBase {
         try {
             servicos(req).reservas().cancelar(usuario(req), id == null ? -1 : id);
             Sessao.flash(req, "Reserva cancelada. A faixa foi liberada na agenda.");
-        } catch (RuntimeException e) {
-            if (!erroDaAplicacao(e)) throw e;
+        } catch (AppException e) {
             Sessao.flashErro(req, e.getMessage());
         }
         redirecionar(req, resp, "/minhas-reservas");

@@ -25,38 +25,44 @@ public class LaboratorioServiceImpl implements LaboratorioService {
 
     @Override
     public List<Laboratorio> listarAtivos(UsuarioLogadoDTO usuario) {
-        return Transacao.ler(fabrica, c -> dao.listar(c, true));
+    	Permissoes.exigirLogado(usuario);
+    	return Transacao.ler(fabrica, c -> dao.listar(c, true));
     }
 
     @Override
     public List<Laboratorio> listar(UsuarioLogadoDTO usuario) {
-        boolean somenteAtivos = !usuario.isAdmin();
+    	Permissoes.exigirLogado(usuario);
+    	boolean somenteAtivos = !usuario.isAdmin();
         return Transacao.ler(fabrica, c -> dao.listar(c, somenteAtivos));
     }
 
     @Override
     public Laboratorio buscar(UsuarioLogadoDTO usuario, long id) {
-        return Transacao.ler(fabrica, c -> dao.buscarPorId(c, id))
+    	Permissoes.exigirLogado(usuario);
+    	return Transacao.ler(fabrica, c -> dao.buscarPorId(c, id))
                 .orElseThrow(() -> new NaoEncontradoException("Laboratório " + id + " não encontrado."));
     }
 
     @Override
     public Laboratorio buscarOuPrimeiroAtivo(UsuarioLogadoDTO usuario, Long id) {
-        if (id != null) return buscar(usuario, id);
+    	Permissoes.exigirLogado(usuario);
+    	if (id != null) return buscar(usuario, id);
         return listarAtivos(usuario).stream().findFirst()
                 .orElseThrow(() -> new NaoEncontradoException("Nenhum laboratório ativo cadastrado."));
     }
 
     @Override
     public Laboratorio buscarPorCodigo(UsuarioLogadoDTO usuario, String codigo) {
-        String cod = codigo == null ? "" : codigo.trim().toUpperCase();
+    	Permissoes.exigirLogado(usuario);
+    	String cod = codigo == null ? "" : codigo.trim().toUpperCase();
         return Transacao.ler(fabrica, c -> dao.buscarPorCodigo(c, cod))
                 .orElseThrow(() -> new NaoEncontradoException("Laboratório " + cod + " não encontrado."));
     }
 
     @Override
     public Laboratorio criar(UsuarioLogadoDTO usuario, Laboratorio lab) {
-        normalizar(lab);
+    	Permissoes.exigirAdmin(usuario);
+    	normalizar(lab);
         validar(lab);
         return Transacao.executar(fabrica, c -> {
             if (dao.buscarPorCodigo(c, lab.getCodigo()).isPresent()) {
@@ -68,7 +74,8 @@ public class LaboratorioServiceImpl implements LaboratorioService {
 
     @Override
     public Laboratorio atualizar(UsuarioLogadoDTO usuario, Laboratorio lab) {
-        normalizar(lab);
+    	Permissoes.exigirAdmin(usuario);
+    	normalizar(lab);
         validar(lab);
         return Transacao.executar(fabrica, c -> {
             dao.buscarPorId(c, lab.getId())
@@ -84,12 +91,14 @@ public class LaboratorioServiceImpl implements LaboratorioService {
 
     @Override
     public Laboratorio criar(UsuarioLogadoDTO usuario, LaboratorioEntradaDTO entrada) {
-        return criar(usuario, paraEntidade(entrada, null));
+    	Permissoes.exigirAdmin(usuario);
+    	return criar(usuario, paraEntidade(entrada, null));
     }
 
     @Override
     public Laboratorio atualizar(UsuarioLogadoDTO usuario, long id, LaboratorioEntradaDTO entrada) {
-        return atualizar(usuario, paraEntidade(entrada, id));
+    	Permissoes.exigirAdmin(usuario);
+    	return atualizar(usuario, paraEntidade(entrada, id));
     }
 
     /** Converte o DTO em entidade; o id vem do caminho, nunca do corpo. */
@@ -106,7 +115,8 @@ public class LaboratorioServiceImpl implements LaboratorioService {
 
     @Override
     public Laboratorio alterarAtivo(UsuarioLogadoDTO usuario, long id, boolean ativo) {
-        return Transacao.executar(fabrica, c -> {
+    	Permissoes.exigirAdmin(usuario);
+    	return Transacao.executar(fabrica, c -> {
             Laboratorio lab = dao.buscarPorId(c, id)
                     .orElseThrow(() -> new NaoEncontradoException("Laboratório " + id + " não encontrado."));
             lab.setAtivo(ativo);

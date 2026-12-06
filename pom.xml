@@ -55,6 +55,16 @@
         <artifactId>maven-war-plugin</artifactId>
         <version>3.4.0</version>
       </plugin>
-    </plugins>
+          <!-- mvn compile exec:java -Dexec.args="exemplos/reservas-semestre.csv admin@labreserva.edu.br admin123" -->
+      <plugin>
+        <groupId>org.codehaus.mojo</groupId>
+        <artifactId>exec-maven-plugin</artifactId>
+        <version>3.3.0</version>
+        <configuration>
+          <mainClass>br.edu.ifsp.labreserva.cli.ImportadorReservas</mainClass>
+          <classpathScope>compile</classpathScope>
+        </configuration>
+      </plugin>
+     </plugins>
   </build>
 </project>
