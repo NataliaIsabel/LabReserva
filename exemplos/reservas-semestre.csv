@@ -1,0 +1,9 @@
+laboratorio;data;hora_inicio;hora_fim;participantes;finalidade
+LAB01;2026-12-02;08:00;10:00;25;Aula de Programação Orientada a Objetos
+LAB02;2026-12-02;10:00;12:00;18;Aula prática de Redes
+LAB01;2026-12-02;09:00;11:00;10;Esta linha conflita com a primeira
+LAB04;2026-12-03;08:00;10:00;5;Laboratório inativo
+LAB99;2026-12-03;08:00;10:00;5;Laboratório inexistente
+LAB03;2026-12-05;08:00;10:00;5;Cai num sábado
+LAB03;2026-12-04;08:30;10:00;5;Hora quebrada
+LAB03;2026-12-04;14:00;16:00;abc;Participantes inválido

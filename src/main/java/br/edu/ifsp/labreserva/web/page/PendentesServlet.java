@@ -1,5 +1,6 @@
 package br.edu.ifsp.labreserva.web.page;
 
+import br.edu.ifsp.labreserva.service.excecao.AppException;
 import br.edu.ifsp.labreserva.web.Sessao;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -31,8 +32,7 @@ public class PendentesServlet extends PaginaBase {
                 servicos(req).reservas().recusar(usuario(req), reservaId);
                 Sessao.flash(req, "Reserva " + reservaId + " recusada.");
             }
-        } catch (RuntimeException e) {
-            if (!erroDaAplicacao(e)) throw e;
+        } catch (AppException e) {
             Sessao.flashErro(req, e.getMessage());
         }
         redirecionar(req, resp, "/admin/pendentes");

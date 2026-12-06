@@ -6,7 +6,7 @@ import com.google.gson.JsonObject;
 import br.edu.ifsp.labreserva.web.api.ApiContexto;
 import br.edu.ifsp.labreserva.web.api.Command;
 
-/** POST /api/reservas/recorrentes -> 201 | 400 | 409 | 422 */
+/** POST /api/reservas/recorrentes -> 201 | 400 | 403 | 409 | 422 */
 public class CriarReservaRecorrenteCommand implements Command {
     @Override
     public void executar(ApiContexto ctx) throws Exception {

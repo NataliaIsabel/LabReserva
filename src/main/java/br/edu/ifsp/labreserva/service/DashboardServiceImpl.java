@@ -19,6 +19,7 @@ public class DashboardServiceImpl implements DashboardService {
 
     @Override
     public DashboardDTO montar(UsuarioLogadoDTO usuario, LocalDate dataReferencia, int usuariosOnline) {
+        Permissoes.exigirAdmin(usuario);
         LocalDate segunda = ReservaServiceImpl.segundaDaSemana(dataReferencia != null ? dataReferencia : LocalDate.now(relogio));
         return new DashboardDTO(segunda.toString(), segunda.plusDays(4).toString(), usuariosOnline);
     }

@@ -1,6 +1,7 @@
 package br.edu.ifsp.labreserva.web.page;
 
 import br.edu.ifsp.labreserva.model.Laboratorio;
+import br.edu.ifsp.labreserva.service.excecao.AppException;
 import br.edu.ifsp.labreserva.web.Sessao;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -22,8 +23,7 @@ public class LaboratoriosServlet extends PaginaBase {
             try {
                 form = servicos(req).laboratorios().buscar(usuario(req), editar);
                 req.setAttribute("editandoId", editar);
-            } catch (RuntimeException e) {
-                if (!erroDaAplicacao(e)) throw e;
+            } catch (AppException e) {
                 mostrarErros(req, e);
             }
         }
@@ -39,8 +39,7 @@ public class LaboratoriosServlet extends PaginaBase {
             try {
                 Laboratorio lab = servicos(req).laboratorios().alterarAtivo(usuario(req), id == null ? -1 : id, "ativar".equals(acao));
                 Sessao.flash(req, lab.getCodigo() + (lab.isAtivo() ? " ativado." : " desativado."));
-            } catch (RuntimeException e) {
-                if (!erroDaAplicacao(e)) throw e;
+            } catch (AppException e) {
                 Sessao.flashErro(req, e.getMessage());
             }
             redirecionar(req, resp, "/admin/laboratorios");
@@ -61,8 +60,7 @@ public class LaboratoriosServlet extends PaginaBase {
                     : servicos(req).laboratorios().atualizar(usuario(req), form);
             Sessao.flash(req, "Laboratório " + salvo.getCodigo() + " salvo.");
             redirecionar(req, resp, "/admin/laboratorios");
-        } catch (RuntimeException e) {
-            if (!erroDaAplicacao(e)) throw e;
+        } catch (AppException e) {
             mostrarErros(req, e);
             if (id != null) req.setAttribute("editandoId", id);
             mostrar(req, resp, form);

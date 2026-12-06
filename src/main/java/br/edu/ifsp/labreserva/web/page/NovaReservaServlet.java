@@ -3,6 +3,7 @@ package br.edu.ifsp.labreserva.web.page;
 import br.edu.ifsp.labreserva.dto.UsuarioLogadoDTO;
 import br.edu.ifsp.labreserva.model.Reserva;
 import br.edu.ifsp.labreserva.model.enums.StatusReserva;
+import br.edu.ifsp.labreserva.service.excecao.AppException;
 import br.edu.ifsp.labreserva.web.Sessao;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -48,8 +49,7 @@ public class NovaReservaServlet extends PaginaBase {
                         : "Reserva confirmada!");
             }
             redirecionar(req, resp, "/minhas-reservas");
-        } catch (RuntimeException e) {
-            if (!erroDaAplicacao(e)) throw e;
+        } catch (AppException e) {
             mostrarErros(req, e);
             mostrarFormulario(req, resp);
         }

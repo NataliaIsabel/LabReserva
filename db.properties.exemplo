@@ -1,0 +1,5 @@
+# Copie para db.properties (que está no .gitignore) e ajuste.
+# Usado SOMENTE pelo importador de linha de comando (fora do Tomcat).
+db.url=jdbc:mysql://localhost:3306/labreserva?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Sao_Paulo
+db.usuario=labreserva
+db.senha=troque-aqui

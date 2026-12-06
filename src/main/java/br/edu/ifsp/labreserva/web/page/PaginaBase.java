@@ -37,15 +37,8 @@ public abstract class PaginaBase extends HttpServlet {
         resp.sendRedirect(req.getContextPath() + caminho);
     }
 
-    /** As exceções que viram mensagem para o usuário (as demais viram página 500). */
-    protected static boolean erroDaAplicacao(RuntimeException e) {
-        return e instanceof DadosInvalidosException || e instanceof RegraNegocioException
-            || e instanceof ConflitoHorarioException || e instanceof NaoEncontradoException
-            || e instanceof CredenciaisInvalidasException;
-    }
-
     /** Coloca as mensagens de uma exceção da aplicação no request para a JSP. */
-    protected void mostrarErros(HttpServletRequest req, RuntimeException e) {
+    protected void mostrarErros(HttpServletRequest req, AppException e) {
         List<String> erros = e instanceof DadosInvalidosException d ? d.getErros() : List.of(e.getMessage());
         req.setAttribute("erros", erros);
     }
