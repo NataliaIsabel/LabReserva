@@ -6,6 +6,30 @@
 
     <display-name>LabReserva</display-name>
 
+    <!-- Conexão da entrega parcial (DriverManager). Na final, troca por JNDI. -->
+    <context-param>
+        <param-name>db.url</param-name>
+        <param-value>jdbc:mysql://localhost:3306/labreserva?useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=America/Sao_Paulo&amp;characterEncoding=UTF-8</param-value>
+    </context-param>
+    <context-param>
+        <param-name>db.usuario</param-name>
+        <param-value>labreserva</param-value>
+    </context-param>
+    <context-param>
+        <param-name>db.senha</param-name>
+        <param-value>labreserva123</param-value>
+    </context-param>
+
+    <filter>
+        <filter-name>encoding</filter-name>
+        <filter-class>br.edu.ifsp.labreserva.filter.FiltroEncoding</filter-class>
+    </filter>
+
+    <filter-mapping>
+        <filter-name>encoding</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
     <!-- S02: sessão expira após 30 minutos de inatividade -->
     <session-config>
         <session-timeout>30</session-timeout>
