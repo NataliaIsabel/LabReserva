@@ -82,6 +82,11 @@ public final class MontadorDTO {
         return d;
     }
 
+    /** D03: só datas e horas. Nada de nome, e-mail ou finalidade. */
+    public static FaixaOcupadaDTO faixa(Reserva r) {
+        return new FaixaOcupadaDTO(r.getData().toString(), hhmm(r.getHoraInicio()), hhmm(r.getHoraFim()));
+    }
+
     /**
      * Grade da página /agenda: linhas = horas (07 a 22), colunas = segunda a sexta.
      * @param mostrarNomes admin vê quem reservou; os demais veem só "Ocupado"

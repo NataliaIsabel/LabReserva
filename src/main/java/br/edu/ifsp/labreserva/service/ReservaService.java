@@ -1,5 +1,6 @@
 package br.edu.ifsp.labreserva.service;
 
+import br.edu.ifsp.labreserva.dto.AgendaPublicaDTO;
 import br.edu.ifsp.labreserva.dto.AgendaSemanaDTO;
 import br.edu.ifsp.labreserva.dto.ReservaDTO;
 import br.edu.ifsp.labreserva.dto.ReservaEntradaDTO;
@@ -23,6 +24,9 @@ public interface ReservaService {
 
     /** Grade da semana que contém {@code dataReferencia}. laboratorioId nulo = primeiro ativo. */
     AgendaSemanaDTO agenda(UsuarioLogadoDTO usuario, Long laboratorioId, LocalDate dataReferencia);
+
+    /** D03: sem login; usuario pode ser null. */
+    AgendaPublicaDTO agendaPublica(String codigoLaboratorio, LocalDate dataReferencia);
 
     List<ReservaDTO> minhasReservas(UsuarioLogadoDTO usuario);
 

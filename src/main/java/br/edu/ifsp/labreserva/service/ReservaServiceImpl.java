@@ -216,6 +216,20 @@ public class ReservaServiceImpl implements ReservaService {
     }
 
     @Override
+    public AgendaPublicaDTO agendaPublica(String codigoLaboratorio, LocalDate dataReferencia) {
+        String codigo = codigoLaboratorio == null ? "" : codigoLaboratorio.trim().toUpperCase();
+        LocalDate segunda = segundaDaSemana(dataReferencia);
+        return Transacao.ler(fabrica, c -> {
+            Laboratorio lab = laboratorioDAO.buscarPorCodigo(c, codigo)
+                    .orElseThrow(() -> new NaoEncontradoException("Laboratório " + codigo + " não encontrado."));
+            List<FaixaOcupadaDTO> faixas = reservaDAO.agenda(c, lab.getId(), segunda, segunda.plusDays(4))
+                    .stream().map(MontadorDTO::faixa).toList();
+            return new AgendaPublicaDTO(lab.getCodigo(), lab.getNome(), segunda.toString(),
+                    segunda.plusDays(4).toString(), faixas);
+        });
+    }
+
+    @Override
     public List<ReservaDTO> minhasReservas(UsuarioLogadoDTO usuario) {
         Permissoes.exigirLogado(usuario);
         return converter(usuario, Transacao.ler(fabrica, c -> reservaDAO.doUsuario(c, usuario.getId())));

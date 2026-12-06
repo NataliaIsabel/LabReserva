@@ -1,5 +1,6 @@
 package br.edu.ifsp.labreserva.dao;
 
+import br.edu.ifsp.labreserva.dto.DashboardDTO;
 import br.edu.ifsp.labreserva.model.Reserva;
 import br.edu.ifsp.labreserva.model.enums.StatusReserva;
 
@@ -8,7 +9,9 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 public class ReservaDAO {
@@ -133,6 +136,74 @@ public class ReservaDAO {
             if (status != null) ps.setString(i++, status.name());
             if (laboratorioId != null) ps.setLong(i, laboratorioId);
         });
+    }
+
+    // ------------------------------------------------------------------ agregados do dashboard (D02)
+
+    /**
+     * Ocupação da semana por laboratório, em %. Horas disponíveis na semana:
+     * 5 dias × 16 h (07:00–23:00) = 80 h. Conta só reservas CONFIRMADAS.
+     * O total é calculado pelo banco (SUM + GROUP BY), não por laço em Java.
+     */
+    public List<DashboardDTO.OcupacaoLaboratorio> ocupacaoSemana(Connection c, LocalDate seg, LocalDate sex) throws SQLException {
+        String sql = "SELECT l.codigo, l.nome, "
+                   + "       COALESCE(SUM(HOUR(r.hora_fim) - HOUR(r.hora_inicio)), 0) AS horas "
+                   + "FROM laboratorios l "
+                   + "LEFT JOIN reservas r ON r.laboratorio_id = l.id AND r.status = 'CONFIRMADA' "
+                   + "                     AND r.data BETWEEN ? AND ? "
+                   + "WHERE l.ativo = TRUE "
+                   + "GROUP BY l.id, l.codigo, l.nome ORDER BY l.codigo";
+        List<DashboardDTO.OcupacaoLaboratorio> lista = new ArrayList<>();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setDate(1, Date.valueOf(seg));
+            ps.setDate(2, Date.valueOf(sex));
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    int horas = rs.getInt("horas");
+                    double pct = Math.round(horas * 1000.0 / 80.0) / 10.0;
+                    lista.add(new DashboardDTO.OcupacaoLaboratorio(rs.getString("codigo"), rs.getString("nome"), horas, pct));
+                }
+            }
+        }
+        return lista;
+    }
+
+    /** Quantidade de reservas por status (todos os status aparecem, mesmo com zero). */
+    public Map<String, Long> totaisPorStatus(Connection c) throws SQLException {
+        Map<String, Long> mapa = new LinkedHashMap<>();
+        for (StatusReserva s : StatusReserva.values()) mapa.put(s.name(), 0L);
+        String sql = "SELECT status, COUNT(*) AS total FROM reservas GROUP BY status";
+        try (PreparedStatement ps = c.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) mapa.put(rs.getString("status"), rs.getLong("total"));
+        }
+        return mapa;
+    }
+
+    /** Os 3 laboratórios com mais reservas confirmadas. */
+    public List<DashboardDTO.UsoLaboratorio> maisUsados(Connection c, int limite) throws SQLException {
+        String sql = "SELECT l.codigo, l.nome, COUNT(*) AS total "
+                   + "FROM reservas r JOIN laboratorios l ON l.id = r.laboratorio_id "
+                   + "WHERE r.status = 'CONFIRMADA' "
+                   + "GROUP BY l.id, l.codigo, l.nome ORDER BY total DESC, l.codigo LIMIT ?";
+        List<DashboardDTO.UsoLaboratorio> lista = new ArrayList<>();
+        try (PreparedStatement ps = c.prepareStatement(sql)) {
+            ps.setInt(1, limite);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) lista.add(new DashboardDTO.UsoLaboratorio(rs.getString("codigo"), rs.getString("nome"), rs.getLong("total")));
+            }
+        }
+        return lista;
+    }
+
+    /** Horário de início mais pedido (procura = todos os pedidos, qualquer status). */
+    public Optional<DashboardDTO.HorarioPico> horarioMaiorProcura(Connection c) throws SQLException {
+        String sql = "SELECT hora_inicio, COUNT(*) AS total FROM reservas "
+                   + "GROUP BY hora_inicio ORDER BY total DESC, hora_inicio LIMIT 1";
+        try (PreparedStatement ps = c.prepareStatement(sql); ResultSet rs = ps.executeQuery()) {
+            if (!rs.next()) return Optional.empty();
+            String hora = rs.getTime("hora_inicio").toLocalTime().toString();
+            return Optional.of(new DashboardDTO.HorarioPico(hora, rs.getLong("total")));
+        }
     }
 
     // ------------------------------------------------------------------ auxiliares

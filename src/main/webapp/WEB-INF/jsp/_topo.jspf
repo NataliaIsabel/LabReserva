@@ -1,5 +1,5 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<%-- Cabecalho comum. Inclua com: <c:set var="titulo" value="..."/> e <%@ include file="/WEB-INF/jsp/_topo.jspf" %> --%>
+<%-- Cabeçalho comum. Inclua com: <c:set var="titulo" value="..."/> e <%@ include file="/WEB-INF/jsp/_topo.jspf" %> --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <c:set var="u" value="${requestScope.usuarioLogado}"/>
 <!DOCTYPE html>
@@ -22,6 +22,7 @@
                 <span class="menu-sep">Admin</span>
                 <a href="${ctx}/admin/pendentes">Pendentes</a>
                 <a href="${ctx}/admin/laboratorios">Laboratórios</a>
+                <a href="${ctx}/admin/dashboard">Dashboard</a>
             </c:if>
         </nav>
         <form class="sair" method="post" action="${ctx}/logout">
