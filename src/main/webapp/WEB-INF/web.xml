@@ -68,6 +68,26 @@
         <tracking-mode>COOKIE</tracking-mode>
     </session-config>
 
+
+    <!-- W06: páginas de erro próprias (a API trata os próprios erros em JSON) -->
+    <error-page>
+        <error-code>403</error-code>
+        <location>/WEB-INF/jsp/erro/403.jsp</location>
+    </error-page>
+    <error-page>
+        <error-code>404</error-code>
+        <location>/WEB-INF/jsp/erro/404.jsp</location>
+    </error-page>
+    <error-page>
+        <error-code>500</error-code>
+        <location>/WEB-INF/jsp/erro/500.jsp</location>
+    </error-page>
+    <error-page>
+        <exception-type>java.lang.Throwable</exception-type>
+        <location>/WEB-INF/jsp/erro/500.jsp</location>
+    </error-page>
+
+
     <!-- JSPs e fragmentos (.jspf) em UTF-8; scriptlets proibidos (W01) -->
     <jsp-config>
         <jsp-property-group>

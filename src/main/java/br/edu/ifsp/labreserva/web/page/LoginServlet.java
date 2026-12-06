@@ -45,6 +45,7 @@ public class LoginServlet extends PaginaBase {
             UsuarioLogadoDTO u = servicos(req).auth().autenticar(email, senha);
             Sessao.iniciar(req, u);                        // S02: novo id de sessão
             gravarCookie(req, resp, lembrar ? email.trim() : null);
+            Sessao.flash(req, "Olá, " + u.getNome() + "!");
             redirecionar(req, resp, "/agenda");            // W03: sucesso -> redirect
         } catch (CredenciaisInvalidasException e) {
             req.setAttribute("erros", java.util.List.of(e.getMessage()));
