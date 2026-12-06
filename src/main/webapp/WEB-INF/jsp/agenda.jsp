@@ -42,7 +42,7 @@
             <c:forEach var="cel" items="${linha.celulas}" varStatus="i">
                 <c:choose>
                     <c:when test="${cel.estado == 'LIVRE'}">
-                        <td class="livre"><a href="${ctx}/reservas/nova?laboratorioId=${lab.id}&data=${agenda.dias[i.index].data}&horaInicio=${linha.hora}" title="Reservar">+</a></td>
+                        <td class="livre"><a href="${ctx}/reservas/nova?lab=${lab.id}&data=${agenda.dias[i.index].data}&inicio=${linha.hora}" title="Reservar">+</a></td>
                     </c:when>
                     <c:otherwise>
                         <td class="${cel.estado == 'PENDENTE' ? 'pendente' : 'confirmada'} ${cel.minha ? 'minha' : ''}"><c:out value="${cel.texto}"/></td>

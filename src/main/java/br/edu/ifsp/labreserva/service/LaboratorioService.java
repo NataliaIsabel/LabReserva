@@ -1,35 +1,25 @@
 package br.edu.ifsp.labreserva.service;
 
+import br.edu.ifsp.labreserva.dto.LaboratorioDTO;
 import br.edu.ifsp.labreserva.dto.LaboratorioEntradaDTO;
 import br.edu.ifsp.labreserva.dto.UsuarioLogadoDTO;
-import br.edu.ifsp.labreserva.model.Laboratorio;
 
 import java.util.List;
 
-/** L01: contrato de laboratórios. Todas as operações recebem o usuário autenticado (L03). */
 public interface LaboratorioService {
     /** Laboratórios que aceitam reserva (para selects e agenda). */
-    List<Laboratorio> listarAtivos(UsuarioLogadoDTO usuario);
+    List<LaboratorioDTO> listarAtivos(UsuarioLogadoDTO usuario);
 
     /** ADMIN vê todos; os demais, só os ativos. */
-    List<Laboratorio> listar(UsuarioLogadoDTO usuario);
+    List<LaboratorioDTO> listar(UsuarioLogadoDTO usuario);
 
-    Laboratorio buscar(UsuarioLogadoDTO usuario, long id);
+    LaboratorioDTO buscar(UsuarioLogadoDTO usuario, long id);
 
-    /** Laboratório pedido ou, se o id for nulo, o primeiro ativo (abertura da agenda). */
-    Laboratorio buscarOuPrimeiroAtivo(UsuarioLogadoDTO usuario, Long id);
+    LaboratorioDTO buscarPorCodigo(UsuarioLogadoDTO usuario, String codigo);
 
-    Laboratorio buscarPorCodigo(UsuarioLogadoDTO usuario, String codigo);
+    LaboratorioDTO criar(UsuarioLogadoDTO usuario, LaboratorioEntradaDTO dados);
 
-    Laboratorio criar(UsuarioLogadoDTO usuario, Laboratorio laboratorio);
+    LaboratorioDTO atualizar(UsuarioLogadoDTO usuario, long id, LaboratorioEntradaDTO dados);
 
-    Laboratorio atualizar(UsuarioLogadoDTO usuario, Laboratorio laboratorio);
-
-    /** API (D01): cria a partir do DTO de entrada, nunca da entidade. */
-    Laboratorio criar(UsuarioLogadoDTO usuario, LaboratorioEntradaDTO entrada);
-
-    /** API (D01): atualiza o laboratório {id} a partir do DTO de entrada. */
-    Laboratorio atualizar(UsuarioLogadoDTO usuario, long id, LaboratorioEntradaDTO entrada);
-
-    Laboratorio alterarAtivo(UsuarioLogadoDTO usuario, long id, boolean ativo);
+    LaboratorioDTO alterarAtivo(UsuarioLogadoDTO usuario, long id, boolean ativo);
 }

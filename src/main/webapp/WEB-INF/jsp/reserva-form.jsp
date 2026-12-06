@@ -15,18 +15,18 @@
             <select name="laboratorioId" required>
                 <option value="">Selecione…</option>
                 <c:forEach var="l" items="${laboratorios}">
-                    <option value="${l.id}" ${l.id == param.laboratorioId ? 'selected' : ''}><c:out value="${l.codigo} - ${l.nome} (até ${l.capacidade})"/></option>
+                    <option value="${l.id}" ${l.id == form.laboratorioId ? 'selected' : ''}><c:out value="${l.codigo} - ${l.nome} (até ${l.capacidade})"/></option>
                 </c:forEach>
             </select>
         </label>
         <label>Data
-            <input type="date" name="data" required value="<c:out value='${param.data}'/>">
+            <input type="date" name="data" required value="<c:out value='${form.data}'/>">
         </label>
         <label>Início
             <select name="horaInicio" required>
                 <c:forEach var="h" begin="7" end="22">
                     <c:set var="hh" value="${h lt 10 ? '0' : ''}${h}:00"/>
-                    <option ${hh == param.horaInicio ? 'selected' : ''}>${hh}</option>
+                    <option ${hh == form.horaInicio ? 'selected' : ''}>${hh}</option>
                 </c:forEach>
             </select>
         </label>
@@ -34,25 +34,25 @@
             <select name="horaFim" required>
                 <c:forEach var="h" begin="8" end="23">
                     <c:set var="hh" value="${h lt 10 ? '0' : ''}${h}:00"/>
-                    <option ${hh == param.horaFim ? 'selected' : ''}>${hh}</option>
+                    <option ${hh == form.horaFim ? 'selected' : ''}>${hh}</option>
                 </c:forEach>
             </select>
         </label>
         <label>Participantes
-            <input type="number" name="participantes" min="1" required value="<c:out value='${empty param.participantes ? 1 : param.participantes}'/>">
+            <input type="number" name="participantes" min="1" required value="<c:out value='${form.participantes}'/>">
         </label>
         <label class="largo">Finalidade <small>(5 a 200 caracteres)</small>
-            <textarea name="finalidade" rows="3" minlength="5" maxlength="200" required><c:out value="${param.finalidade}"/></textarea>
+            <textarea name="finalidade" rows="3" minlength="5" maxlength="200" required><c:out value="${form.finalidade}"/></textarea>
         </label>
 
         <c:if test="${u.podeRecorrente}">
             <fieldset class="largo recorrencia">
                 <legend>Recorrência</legend>
-                <label class="marcar"><input type="checkbox" name="recorrente" ${not empty param.recorrente ? 'checked' : ''}> Repetir toda semana na mesma faixa</label>
+                <label class="marcar"><input type="checkbox" name="recorrente" ${recorrente ? 'checked' : ''}> Repetir toda semana na mesma faixa</label>
                 <label>Por quantas semanas
                     <select name="semanas">
                         <c:forEach var="s" begin="2" end="8">
-                            <option value="${s}" ${s == param.semanas ? 'selected' : ''}>${s} semanas</option>
+                            <option value="${s}" ${s == form.semanas ? 'selected' : ''}>${s} semanas</option>
                         </c:forEach>
                     </select>
                 </label>

@@ -3,7 +3,7 @@ package br.edu.ifsp.labreserva.service;
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
 import br.edu.ifsp.labreserva.dao.ReservaDAO;
-import br.edu.ifsp.labreserva.dto.UsuarioLogadoDTO;
+import br.edu.ifsp.labreserva.dto.*;
 import br.edu.ifsp.labreserva.model.Laboratorio;
 import br.edu.ifsp.labreserva.model.Reserva;
 import br.edu.ifsp.labreserva.model.enums.Perfil;
@@ -43,8 +43,9 @@ public class ReservaServiceImpl implements ReservaService {
     // Criar reserva avulsa (J05)
     // =====================================================================
     @Override
-    public Reserva reservar(UsuarioLogadoDTO usuario, Reserva r) {
+    public ReservaDTO reservar(UsuarioLogadoDTO usuario, ReservaEntradaDTO dados) {
         Permissoes.exigirLogado(usuario);
+        Reserva r = MontadorDTO.reserva(dados);
         exigirValida(validator.validar(r));                        // 400
         r.setUsuarioId(usuario.getId());
         r.setUsuarioNome(usuario.getNome());
@@ -67,7 +68,7 @@ public class ReservaServiceImpl implements ReservaService {
             reservaDAO.inserir(c, r);
             r.setLaboratorioCodigo(lab.getCodigo());
             r.setLaboratorioNome(lab.getNome());
-            return r;
+            return MontadorDTO.reserva(r, podeCancelar(usuario, r));
         });
     }
 
@@ -75,19 +76,20 @@ public class ReservaServiceImpl implements ReservaService {
     // Reserva recorrente: tudo ou nada (J06)
     // =====================================================================
     @Override
-    public List<Reserva> reservarRecorrente(UsuarioLogadoDTO usuario, Reserva base, Integer semanasPedidas) {
+    public List<ReservaDTO> reservarRecorrente(UsuarioLogadoDTO usuario, ReservaEntradaDTO dados) {
         Permissoes.exigirLogado(usuario);
         if (!usuario.getPerfil().podeReservaRecorrente()) {
             throw new AcessoNegadoException("Reserva recorrente é permitida apenas para professor ou administrador."); // 403
         }
+        Reserva base = MontadorDTO.reserva(dados);
         List<String> erros = validator.validar(base);
-        erros.addAll(validator.validarSemanas(semanasPedidas));
+        erros.addAll(validator.validarSemanas(dados.getSemanas()));
         exigirValida(erros);
         base.setUsuarioId(usuario.getId());
         base.setUsuarioNome(usuario.getNome());
         base.setStatus(StatusReserva.CONFIRMADA);
         base.setGrupoRecorrencia(UUID.randomUUID().toString());
-        int semanas = semanasPedidas;
+        int semanas = dados.getSemanas();
 
         return Transacao.executar(fabrica, c -> {
             Laboratorio lab = travarLaboratorio(c, base.getLaboratorioId());
@@ -119,12 +121,14 @@ public class ReservaServiceImpl implements ReservaService {
                         + falhasConflito + ".");                                                 // 409
             }
 
+            List<ReservaDTO> criadas = new ArrayList<>();
             for (Reserva occ : ocorrencias) {
                 reservaDAO.inserir(c, occ);    // se um INSERT falhar, Transacao faz rollback de todos
                 occ.setLaboratorioCodigo(lab.getCodigo());
                 occ.setLaboratorioNome(lab.getNome());
+                criadas.add(MontadorDTO.reserva(occ, podeCancelar(usuario, occ)));
             }
-            return ocorrencias;
+            return criadas;
         });
     }
 
@@ -192,27 +196,39 @@ public class ReservaServiceImpl implements ReservaService {
     // =====================================================================
     // Consultas
     // =====================================================================
-
     @Override
-    public List<Reserva> agenda(UsuarioLogadoDTO usuario, long laboratorioId, LocalDate de, LocalDate ate) {
+    public AgendaSemanaDTO agenda(UsuarioLogadoDTO usuario, Long laboratorioId, LocalDate dataReferencia) {
         Permissoes.exigirLogado(usuario);
-        return Transacao.ler(fabrica, c -> reservaDAO.agenda(c, laboratorioId, de, ate));
+        LocalDate segunda = segundaDaSemana(dataReferencia);
+        return Transacao.ler(fabrica, c -> {
+            Laboratorio lab;
+            if (laboratorioId == null) {
+                lab = laboratorioDAO.listar(c, true).stream().findFirst()
+                        .orElseThrow(() -> new NaoEncontradoException("Nenhum laboratório ativo cadastrado."));
+            } else {
+                lab = laboratorioDAO.buscarPorId(c, laboratorioId)
+                        .orElseThrow(() -> new NaoEncontradoException("Laboratório " + laboratorioId + " não encontrado."));
+            }
+            List<Reserva> reservas = reservaDAO.agenda(c, lab.getId(), segunda, segunda.plusDays(4));
+            return MontadorDTO.agendaSemana(MontadorDTO.laboratorio(lab), segunda, reservas,
+                    usuario.getId(), usuario.isAdmin());
+        });
     }
 
     @Override
-    public List<Reserva> minhasReservas(UsuarioLogadoDTO usuario) {
+    public List<ReservaDTO> minhasReservas(UsuarioLogadoDTO usuario) {
         Permissoes.exigirLogado(usuario);
-        return Transacao.ler(fabrica, c -> reservaDAO.doUsuario(c, usuario.getId()));
+        return converter(usuario, Transacao.ler(fabrica, c -> reservaDAO.doUsuario(c, usuario.getId())));
     }
 
     @Override
-    public List<Reserva> pendentes(UsuarioLogadoDTO usuario) {
+    public List<ReservaDTO> pendentes(UsuarioLogadoDTO usuario) {
         Permissoes.exigirAdmin(usuario);
-        return Transacao.ler(fabrica, reservaDAO::pendentes);
+        return converter(usuario, Transacao.ler(fabrica, reservaDAO::pendentes));
     }
 
     @Override
-    public List<Reserva> listar(UsuarioLogadoDTO usuario, String status, Long laboratorioId) {
+    public List<ReservaDTO> listar(UsuarioLogadoDTO usuario, String status, Long laboratorioId) {
         Permissoes.exigirLogado(usuario);
         if (!usuario.isAdmin()) return minhasReservas(usuario);
         StatusReserva filtro = null;
@@ -224,7 +240,7 @@ public class ReservaServiceImpl implements ReservaService {
             }
         }
         StatusReserva f = filtro;
-        return Transacao.ler(fabrica, c -> reservaDAO.listarComFiltros(c, f, laboratorioId));
+        return converter(usuario, Transacao.ler(fabrica, c -> reservaDAO.listarComFiltros(c, f, laboratorioId)));
     }
 
     // =====================================================================
@@ -257,6 +273,17 @@ public class ReservaServiceImpl implements ReservaService {
             v.add("O " + lab.getCodigo() + " comporta no máximo " + lab.getCapacidade() + " participantes.");
         }
         return v;
+    }
+
+    /** Regra 6, usada para mostrar ou esconder o botão "cancelar". */
+    private boolean podeCancelar(UsuarioLogadoDTO u, Reserva r) {
+        if (!r.getStatus().isAtiva()) return false;
+        if (u.isAdmin()) return true;
+        return r.getUsuarioId() == u.getId() && agora().isBefore(r.getInicio().minusHours(1));
+    }
+
+    private List<ReservaDTO> converter(UsuarioLogadoDTO u, List<Reserva> reservas) {
+        return reservas.stream().map(r -> MontadorDTO.reserva(r, podeCancelar(u, r))).toList();
     }
 
     private Laboratorio travarLaboratorio(Connection c, long id) throws SQLException {

@@ -1,7 +1,9 @@
 package br.edu.ifsp.labreserva.service;
 
+import br.edu.ifsp.labreserva.dto.AgendaSemanaDTO;
+import br.edu.ifsp.labreserva.dto.ReservaDTO;
+import br.edu.ifsp.labreserva.dto.ReservaEntradaDTO;
 import br.edu.ifsp.labreserva.dto.UsuarioLogadoDTO;
-import br.edu.ifsp.labreserva.model.Reserva;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -9,9 +11,9 @@ import java.util.List;
 /** L01: todas as operações de reserva. Todas recebem o usuário autenticado (L03). */
 public interface ReservaService {
 
-    Reserva reservar(UsuarioLogadoDTO usuario, Reserva reserva);
+    ReservaDTO reservar(UsuarioLogadoDTO usuario, ReservaEntradaDTO dados);
 
-    List<Reserva> reservarRecorrente(UsuarioLogadoDTO usuario, Reserva base, Integer semanas);
+    List<ReservaDTO> reservarRecorrente(UsuarioLogadoDTO usuario, ReservaEntradaDTO dados);
 
     void cancelar(UsuarioLogadoDTO usuario, long reservaId);
 
@@ -19,13 +21,13 @@ public interface ReservaService {
 
     void recusar(UsuarioLogadoDTO usuario, long reservaId);
 
-    /** Reservas ativas do laboratório entre as datas (grade da agenda). */
-    List<Reserva> agenda(UsuarioLogadoDTO usuario, long laboratorioId, LocalDate de, LocalDate ate);
+    /** Grade da semana que contém {@code dataReferencia}. laboratorioId nulo = primeiro ativo. */
+    AgendaSemanaDTO agenda(UsuarioLogadoDTO usuario, Long laboratorioId, LocalDate dataReferencia);
 
-    List<Reserva> minhasReservas(UsuarioLogadoDTO usuario);
+    List<ReservaDTO> minhasReservas(UsuarioLogadoDTO usuario);
 
-    List<Reserva> pendentes(UsuarioLogadoDTO usuario);
+    List<ReservaDTO> pendentes(UsuarioLogadoDTO usuario);
 
     /** Usuário comum: as suas. ADMIN: todas, com filtros opcionais. */
-    List<Reserva> listar(UsuarioLogadoDTO usuario, String status, Long laboratorioId);
+    List<ReservaDTO> listar(UsuarioLogadoDTO usuario, String status, Long laboratorioId);
 }
