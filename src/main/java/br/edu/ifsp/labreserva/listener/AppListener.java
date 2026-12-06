@@ -1,7 +1,7 @@
 package br.edu.ifsp.labreserva.listener;
 
-import br.edu.ifsp.labreserva.dao.ConexaoDireta;
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
+import br.edu.ifsp.labreserva.dao.JndiConnectionFactory;
 import br.edu.ifsp.labreserva.service.Servicos;
 import jakarta.servlet.ServletContext;
 import jakarta.servlet.ServletContextEvent;
@@ -15,8 +15,8 @@ import java.util.logging.Logger;
 
 /**
  * F06: ciclo de vida da aplicação.
- * Subida: testa o acesso ao banco, registra o resultado e publica os serviços
- * no ServletContext. Encerramento: registra a parada.
+ * Subida: obtém o DataSource por JNDI, testa o banco, registra o resultado e
+ * publica os serviços no ServletContext. Encerramento: registra a parada.
  */
 @WebListener
 public class AppListener implements ServletContextListener {
@@ -26,12 +26,9 @@ public class AppListener implements ServletContextListener {
     @Override
     public void contextInitialized(ServletContextEvent sce) {
         ServletContext ctx = sce.getServletContext();
-        ConnectionFactory fabrica = new ConexaoDireta(
-                ctx.getInitParameter("db.url"),
-                ctx.getInitParameter("db.usuario"),
-                ctx.getInitParameter("db.senha"));
+        ConnectionFactory fabrica = new JndiConnectionFactory();
 
-        try (Connection c = fabrica.getConnection()) {
+        try (Connection c = fabrica.getConnection()) {   // N03: devolvida ao pool no fim do try
             DatabaseMetaData md = c.getMetaData();
             boolean valida = c.isValid(2);
             LOG.info(String.format("[LabReserva] %s - banco %s: %s %s (%s)", LocalDateTime.now(),

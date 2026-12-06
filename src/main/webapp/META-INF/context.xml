@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  N01: DataSource com pool (Tomcat DBCP2), obtido pela aplicação via JNDI
+  em java:comp/env/jdbc/LabReservaDB.
+  O driver (mysql-connector-j-8.4.0.jar) deve estar em TOMCAT/lib.
+  Usuário/senha abaixo são os de TESTE criados pelo schema.sql.
+-->
+<Context>
+    <Resource name="jdbc/LabReservaDB"
+              auth="Container"
+              type="javax.sql.DataSource"
+              driverClassName="com.mysql.cj.jdbc.Driver"
+              url="jdbc:mysql://localhost:3306/labreserva?useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=America/Sao_Paulo&amp;characterEncoding=UTF-8"
+              username="labreserva"
+              password="labreserva123"
+              initialSize="2"
+              maxTotal="20"
+              maxIdle="5"
+              minIdle="2"
+              maxWaitMillis="10000"
+              validationQuery="SELECT 1"
+              testOnBorrow="true"
+              removeAbandonedOnBorrow="true"
+              removeAbandonedTimeout="60"
+              logAbandoned="true"/>
+</Context>
