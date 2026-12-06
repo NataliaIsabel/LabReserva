@@ -9,6 +9,8 @@ import jakarta.servlet.http.HttpSession;
 public final class Sessao {
 
     public static final String USUARIO = "usuarioLogado";
+    private static final String FLASH = "flash";
+    private static final String FLASH_ERRO = "flashErro";
 
     private Sessao() { }
 
@@ -38,4 +40,29 @@ public final class Sessao {
         if (s != null) s.invalidate();
     }
 
+    /** W03 (PRG): mensagem guardada antes do redirect e exibida uma única vez. */
+    public static void flash(HttpServletRequest req, String mensagem) {
+        HttpSession s = req.getSession(false);
+        if (s != null) s.setAttribute(FLASH, mensagem);
+    }
+
+    /** Erro de uma ação sem formulário (ex.: cancelar), também exibido uma única vez. */
+    public static void flashErro(HttpServletRequest req, String mensagem) {
+        HttpSession s = req.getSession(false);
+        if (s != null) s.setAttribute(FLASH_ERRO, mensagem);
+    }
+
+    /** Move os flashes da sessão para o request e os apaga da sessão: aparecem uma vez só. */
+    public static void consumirFlash(HttpServletRequest req) {
+        HttpSession s = req.getSession(false);
+        if (s == null) return;
+        if (s.getAttribute(FLASH) != null) {
+            req.setAttribute("mensagem", s.getAttribute(FLASH));
+            s.removeAttribute(FLASH);
+        }
+        if (s.getAttribute(FLASH_ERRO) != null) {
+            req.setAttribute("erros", java.util.List.of(s.getAttribute(FLASH_ERRO)));
+            s.removeAttribute(FLASH_ERRO);
+        }
+    }
 }
