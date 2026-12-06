@@ -34,10 +34,10 @@ public class AgendaServlet extends PaginaBase {
 
         Laboratorio lab;
         try {
-            lab = servicos(req).laboratorios().buscarOuPrimeiroAtivo(labId);
+            lab = servicos(req).laboratorios().buscarOuPrimeiroAtivo(u, labId);
         } catch (NaoEncontradoException e) {
             if (labId == null) throw e;
-            lab = servicos(req).laboratorios().buscarOuPrimeiroAtivo(null); // cookie velho: volta ao padrão
+            lab = servicos(req).laboratorios().buscarOuPrimeiroAtivo(u, null); // cookie velho: volta ao padrão
         }
         LocalDate referencia = paramData(req, "semana");
         LocalDate segunda = (referencia == null ? LocalDate.now() : referencia)
@@ -50,8 +50,8 @@ public class AgendaServlet extends PaginaBase {
         resp.addCookie(c);
 
         req.setAttribute("agenda", new AgendaSemana(lab, segunda,
-                servicos(req).reservas().agenda(lab.getId(), segunda, segunda.plusDays(4)), u));
-        req.setAttribute("laboratorios", servicos(req).laboratorios().listarAtivos());
+                servicos(req).reservas().agenda(u, lab.getId(), segunda, segunda.plusDays(4)), u));
+        req.setAttribute("laboratorios", servicos(req).laboratorios().listarAtivos(u));
         exibir(req, resp, "agenda.jsp");
     }
 

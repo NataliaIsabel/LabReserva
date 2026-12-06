@@ -20,7 +20,7 @@ public class LaboratoriosServlet extends PaginaBase {
         Long editar = paramLong(req, "editar");
         if (editar != null) {
             try {
-                form = servicos(req).laboratorios().buscar(editar);
+                form = servicos(req).laboratorios().buscar(usuario(req), editar);
                 req.setAttribute("editandoId", editar);
             } catch (RuntimeException e) {
                 if (!erroDaAplicacao(e)) throw e;
@@ -37,7 +37,7 @@ public class LaboratoriosServlet extends PaginaBase {
 
         if ("ativar".equals(acao) || "desativar".equals(acao)) {
             try {
-                Laboratorio lab = servicos(req).laboratorios().alterarAtivo(id == null ? -1 : id, "ativar".equals(acao));
+                Laboratorio lab = servicos(req).laboratorios().alterarAtivo(usuario(req), id == null ? -1 : id, "ativar".equals(acao));
                 Sessao.flash(req, lab.getCodigo() + (lab.isAtivo() ? " ativado." : " desativado."));
             } catch (RuntimeException e) {
                 if (!erroDaAplicacao(e)) throw e;
@@ -57,8 +57,8 @@ public class LaboratoriosServlet extends PaginaBase {
         form.setAtivo(req.getParameter("ativo") != null);
         try {
             Laboratorio salvo = id == null
-                    ? servicos(req).laboratorios().criar(form)
-                    : servicos(req).laboratorios().atualizar(form);
+                    ? servicos(req).laboratorios().criar(usuario(req), form)
+                    : servicos(req).laboratorios().atualizar(usuario(req), form);
             Sessao.flash(req, "Laboratório " + salvo.getCodigo() + " salvo.");
             redirecionar(req, resp, "/admin/laboratorios");
         } catch (RuntimeException e) {
@@ -72,7 +72,7 @@ public class LaboratoriosServlet extends PaginaBase {
     private void mostrar(HttpServletRequest req, HttpServletResponse resp, Laboratorio form)
             throws ServletException, IOException {
         req.setAttribute("form", form);
-        req.setAttribute("laboratorios", servicos(req).laboratorios().listarTodos());
+        req.setAttribute("laboratorios", servicos(req).laboratorios().listar(usuario(req)));
         exibir(req, resp, "admin/laboratorios.jsp");
     }
 }

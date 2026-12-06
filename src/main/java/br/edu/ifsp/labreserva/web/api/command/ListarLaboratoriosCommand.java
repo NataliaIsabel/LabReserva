@@ -7,8 +7,6 @@ import br.edu.ifsp.labreserva.web.api.Command;
 public class ListarLaboratoriosCommand implements Command {
     @Override
     public void executar(ApiContexto ctx) throws Exception {
-        ctx.ok(ctx.usuario().isAdmin()
-                ? ctx.servicos().laboratorios().listarTodos()
-                : ctx.servicos().laboratorios().listarAtivos());
+        ctx.ok(ctx.servicos().laboratorios().listar(ctx.usuario()));
     }
 }
