@@ -1,12 +1,11 @@
+
 <?xml version="1.0" encoding="UTF-8"?>
 <web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_1.xsd"
-         version="6.1">
+         xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
+         version="6.0">
 
     <display-name>LabReserva</display-name>
-
-    <!-- Conexão da entrega parcial (DriverManager). Na final, troca por JNDI. -->
     <context-param>
         <param-name>db.url</param-name>
         <param-value>jdbc:mysql://localhost:3306/labreserva?useSSL=false&amp;allowPublicKeyRetrieval=true&amp;serverTimezone=America/Sao_Paulo&amp;characterEncoding=UTF-8</param-value>
