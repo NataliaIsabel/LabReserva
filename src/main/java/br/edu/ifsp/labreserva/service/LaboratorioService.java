@@ -1,90 +1,35 @@
 package br.edu.ifsp.labreserva.service;
 
-import br.edu.ifsp.labreserva.dao.ConnectionFactory;
-import br.edu.ifsp.labreserva.dao.LaboratorioDAO;
+import br.edu.ifsp.labreserva.dto.LaboratorioEntradaDTO;
+import br.edu.ifsp.labreserva.dto.UsuarioLogadoDTO;
 import br.edu.ifsp.labreserva.model.Laboratorio;
-import br.edu.ifsp.labreserva.service.excecao.DadosInvalidosException;
-import br.edu.ifsp.labreserva.service.excecao.NaoEncontradoException;
-import br.edu.ifsp.labreserva.validator.LaboratorioValidator;
 
 import java.util.List;
-import java.util.Optional;
 
-/** Cadastro de laboratórios. O acesso de ADMIN é garantido pelo FiltroAutorizacao. */
-public class LaboratorioService {
+/** L01: contrato de laboratórios. Todas as operações recebem o usuário autenticado (L03). */
+public interface LaboratorioService {
+    /** Laboratórios que aceitam reserva (para selects e agenda). */
+    List<Laboratorio> listarAtivos(UsuarioLogadoDTO usuario);
 
-    private final ConnectionFactory fabrica;
-    private final LaboratorioDAO dao = new LaboratorioDAO();
-    private final LaboratorioValidator validator = new LaboratorioValidator();
+    /** ADMIN vê todos; os demais, só os ativos. */
+    List<Laboratorio> listar(UsuarioLogadoDTO usuario);
 
-    public LaboratorioService(ConnectionFactory fabrica) {
-        this.fabrica = fabrica;
-    }
-
-    public List<Laboratorio> listarAtivos() {
-        return Transacao.ler(fabrica, c -> dao.listar(c, true));
-    }
-
-    public List<Laboratorio> listarTodos() {
-        return Transacao.ler(fabrica, c -> dao.listar(c, false));
-    }
-
-    public Laboratorio buscar(long id) {
-        return Transacao.ler(fabrica, c -> dao.buscarPorId(c, id))
-                .orElseThrow(() -> new NaoEncontradoException("Laboratório " + id + " não encontrado."));
-    }
+    Laboratorio buscar(UsuarioLogadoDTO usuario, long id);
 
     /** Laboratório pedido ou, se o id for nulo, o primeiro ativo (abertura da agenda). */
-    public Laboratorio buscarOuPrimeiroAtivo(Long id) {
-        if (id != null) return buscar(id);
-        return listarAtivos().stream().findFirst()
-                .orElseThrow(() -> new NaoEncontradoException("Nenhum laboratório ativo cadastrado."));
-    }
+    Laboratorio buscarOuPrimeiroAtivo(UsuarioLogadoDTO usuario, Long id);
 
-    public Laboratorio criar(Laboratorio lab) {
-        normalizar(lab);
-        validar(lab);
-        return Transacao.executar(fabrica, c -> {
-            if (dao.buscarPorCodigo(c, lab.getCodigo()).isPresent()) {
-                throw new DadosInvalidosException("Já existe um laboratório com o código " + lab.getCodigo() + ".");
-            }
-            return dao.inserir(c, lab);
-        });
-    }
+    Laboratorio buscarPorCodigo(UsuarioLogadoDTO usuario, String codigo);
 
-    public Laboratorio atualizar(Laboratorio lab) {
-        normalizar(lab);
-        validar(lab);
-        return Transacao.executar(fabrica, c -> {
-            dao.buscarPorId(c, lab.getId())
-                    .orElseThrow(() -> new NaoEncontradoException("Laboratório " + lab.getId() + " não encontrado."));
-            Optional<Laboratorio> mesmoCodigo = dao.buscarPorCodigo(c, lab.getCodigo());
-            if (mesmoCodigo.isPresent() && !mesmoCodigo.get().getId().equals(lab.getId())) {
-                throw new DadosInvalidosException("Já existe um laboratório com o código " + lab.getCodigo() + ".");
-            }
-            dao.atualizar(c, lab);
-            return lab;
-        });
-    }
+    Laboratorio criar(UsuarioLogadoDTO usuario, Laboratorio laboratorio);
 
-    public Laboratorio alterarAtivo(long id, boolean ativo) {
-        return Transacao.executar(fabrica, c -> {
-            Laboratorio lab = dao.buscarPorId(c, id)
-                    .orElseThrow(() -> new NaoEncontradoException("Laboratório " + id + " não encontrado."));
-            lab.setAtivo(ativo);
-            dao.atualizar(c, lab);
-            return lab;
-        });
-    }
+    Laboratorio atualizar(UsuarioLogadoDTO usuario, Laboratorio laboratorio);
 
-    private void normalizar(Laboratorio lab) {
-        if (lab.getCodigo() != null) lab.setCodigo(lab.getCodigo().trim().toUpperCase());
-        if (lab.getNome() != null) lab.setNome(lab.getNome().trim());
-        if (lab.getRecursos() != null && lab.getRecursos().isBlank()) lab.setRecursos(null);
-    }
+    /** API (D01): cria a partir do DTO de entrada, nunca da entidade. */
+    Laboratorio criar(UsuarioLogadoDTO usuario, LaboratorioEntradaDTO entrada);
 
-    private void validar(Laboratorio lab) {
-        List<String> erros = validator.validar(lab);
-        if (!erros.isEmpty()) throw new DadosInvalidosException(erros);
-    }
+    /** API (D01): atualiza o laboratório {id} a partir do DTO de entrada. */
+    Laboratorio atualizar(UsuarioLogadoDTO usuario, long id, LaboratorioEntradaDTO entrada);
+
+    Laboratorio alterarAtivo(UsuarioLogadoDTO usuario, long id, boolean ativo);
 }

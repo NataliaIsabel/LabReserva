@@ -7,7 +7,7 @@ import br.edu.ifsp.labreserva.web.api.Command;
 public class AprovarReservaCommand implements Command {
     @Override
     public void executar(ApiContexto ctx) throws Exception {
-        ctx.servicos().reservas().aprovar(ctx.idDoCaminho());
+        ctx.servicos().reservas().aprovar(ctx.usuario(), ctx.idDoCaminho());
         ctx.semConteudo();
     }
 }

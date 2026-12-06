@@ -1,5 +1,5 @@
 <%@ taglib prefix="c" uri="jakarta.tags.core" %>
-<%-- Cabeçalho comum. Inclua com: <c:set var="titulo" value="..."/> e <%@ include file="/WEB-INF/jsp/_topo.jspf" %> --%>
+<%-- Cabecalho comum. Inclua com: <c:set var="titulo" value="..."/> e <%@ include file="/WEB-INF/jsp/_topo.jspf" %> --%>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <c:set var="u" value="${requestScope.usuarioLogado}"/>
 <!DOCTYPE html>

@@ -56,7 +56,7 @@ public class NovaReservaServlet extends PaginaBase {
     }
 
     private void mostrarFormulario(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
-        req.setAttribute("laboratorios", servicos(req).laboratorios().listarAtivos());
+        req.setAttribute("laboratorios", servicos(req).laboratorios().listarAtivos(usuario(req)));
         exibir(req, resp, "reserva-form.jsp");
     }
 }

@@ -15,7 +15,7 @@ public class PendentesServlet extends PaginaBase {
     @Override
     protected void doGet(HttpServletRequest req, HttpServletResponse resp) throws ServletException, IOException {
         Sessao.consumirFlash(req);
-        req.setAttribute("reservas", servicos(req).reservas().pendentes());
+        req.setAttribute("reservas", servicos(req).reservas().pendentes(usuario(req)));
         exibir(req, resp, "admin/pendentes.jsp");
     }
 
@@ -25,10 +25,10 @@ public class PendentesServlet extends PaginaBase {
         long reservaId = id == null ? -1 : id;
         try {
             if ("aprovar".equals(req.getParameter("acao"))) {
-                servicos(req).reservas().aprovar(reservaId);
+                servicos(req).reservas().aprovar(usuario(req), reservaId);
                 Sessao.flash(req, "Reserva " + reservaId + " aprovada.");
             } else {
-                servicos(req).reservas().recusar(reservaId);
+                servicos(req).reservas().recusar(usuario(req), reservaId);
                 Sessao.flash(req, "Reserva " + reservaId + " recusada.");
             }
         } catch (RuntimeException e) {

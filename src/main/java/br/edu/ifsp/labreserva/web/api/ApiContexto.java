@@ -1,21 +1,22 @@
 package br.edu.ifsp.labreserva.web.api;
 
+import java.io.IOException;
+import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
+import java.util.Map;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParseException;
+import com.google.gson.JsonParser;
+
 import br.edu.ifsp.labreserva.dto.UsuarioLogadoDTO;
 import br.edu.ifsp.labreserva.service.Servicos;
 import br.edu.ifsp.labreserva.service.excecao.DadosInvalidosException;
 import br.edu.ifsp.labreserva.service.excecao.NaoEncontradoException;
 import br.edu.ifsp.labreserva.web.Sessao;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
-import com.google.gson.JsonParser;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-
-import java.io.IOException;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
-import java.util.Map;
 
 /** Tudo que um Command precisa, sem que ele conheça o roteamento. */
 public class ApiContexto {
@@ -69,7 +70,7 @@ public class ApiContexto {
         }
     }
 
-    /** Lê o corpo JSON para um objeto (na parcial, as próprias entidades). */
+    /** Lê o corpo JSON para um DTO de entrada (D01: nunca para uma entidade). */
     public <T> T corpo(Class<T> tipo) throws IOException {
         T obj;
         try {
