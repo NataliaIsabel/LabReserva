@@ -1,0 +1,41 @@
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
+<%-- Cabeçalho comum. Inclua com: <c:set var="titulo" value="..."/> e <%@ include file="/WEB-INF/jsp/_topo.jspf" %> --%>
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<c:set var="u" value="${requestScope.usuarioLogado}"/>
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><c:out value="${titulo}"/> · LabReserva</title>
+    <link rel="stylesheet" href="${ctx}/css/estilo.css">
+</head>
+<body>
+<header class="topo">
+    <a class="marca" href="${ctx}/agenda"><span class="marca-sinal" aria-hidden="true"></span>LabReserva</a>
+    <c:if test="${not empty u}">
+        <nav class="menu">
+            <a href="${ctx}/agenda">Agenda</a>
+            <a href="${ctx}/reservas/nova">Nova reserva</a>
+            <a href="${ctx}/minhas-reservas">Minhas reservas</a>
+            <c:if test="${u.admin}">
+                <span class="menu-sep">Admin</span>
+                <a href="${ctx}/admin/pendentes">Pendentes</a>
+                <a href="${ctx}/admin/laboratorios">Laboratórios</a>
+            </c:if>
+        </nav>
+        <form class="sair" method="post" action="${ctx}/logout">
+            <span class="quem"><c:out value="${u.nome}"/> <small><c:out value="${u.perfil}"/></small></span>
+            <button type="submit" class="botao-link">Sair</button>
+        </form>
+    </c:if>
+</header>
+<main class="conteudo">
+<c:if test="${not empty mensagem}">
+    <div class="aviso sucesso" role="status"><c:out value="${mensagem}"/></div>
+</c:if>
+<c:if test="${not empty erros}">
+    <div class="aviso erro" role="alert">
+        <ul><c:forEach var="e" items="${erros}"><li><c:out value="${e}"/></li></c:forEach></ul>
+    </div>
+</c:if>

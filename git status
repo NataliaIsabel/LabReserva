@@ -1,0 +1,51 @@
+[1mdiff --git a/src/main/java/br/edu/ifsp/labreserva/service/ReservaService.java b/src/main/java/br/edu/ifsp/labreserva/service/ReservaService.java[m
+[1mindex 1eddd49..730ccbf 100644[m
+[1m--- a/src/main/java/br/edu/ifsp/labreserva/service/ReservaService.java[m
+[1m+++ b/src/main/java/br/edu/ifsp/labreserva/service/ReservaService.java[m
+[36m@@ -9,6 +9,7 @@[m [mimport br.edu.ifsp.labreserva.model.Reserva;[m
+ import br.edu.ifsp.labreserva.model.enums.Perfil;[m
+ import br.edu.ifsp.labreserva.model.enums.StatusReserva;[m
+ import br.edu.ifsp.labreserva.service.excecao.*;[m
+[32m+[m[32mimport br.edu.ifsp.labreserva.validator.ReservaValidator;[m
+ [m
+ import java.sql.Connection;[m
+ import java.sql.SQLException;[m
+[36m@@ -31,6 +32,7 @@[m [mpublic class ReservaService {[m
+     private final Clock relogio;[m
+     private final ReservaDAO reservaDAO = new ReservaDAO();[m
+     private final LaboratorioDAO laboratorioDAO = new LaboratorioDAO();[m
+[32m+[m[32m    private final ReservaValidator validator = new ReservaValidator();[m[41m [m
+ [m
+     public ReservaService(ConnectionFactory fabrica, Clock relogio) {[m
+         this.fabrica = fabrica;[m
+[36m@@ -39,7 +41,8 @@[m [mpublic class ReservaService {[m
+ [m
+     // Criar reserva avulsa (J05)[m
+     public Reserva reservar(UsuarioLogadoDTO usuario, Reserva r) {[m
+[31m-        r.setUsuarioId(usuario.getId());[m
+[32m+[m[41m    [m	[32mexigirValida(validator.validar(r));[m[41m  [m
+[32m+[m[41m    [m	[32mr.setUsuarioId(usuario.getId());[m
+         r.setUsuarioNome(usuario.getNome());[m
+         r.setStatus(usuario.getPerfil() == Perfil.ALUNO ? StatusReserva.PENDENTE : StatusReserva.CONFIRMADA);[m
+ [m
+[36m@@ -69,6 +72,9 @@[m [mpublic class ReservaService {[m
+         if (!usuario.getPerfil().podeReservaRecorrente()) {[m
+             throw new RegraNegocioException("Reserva recorrente é permitida apenas para professor ou administrador.");[m
+         }[m
+[32m+[m[32m        List<String> erros = validator.validar(base);[m[41m                  [m
+[32m+[m[32m        erros.addAll(validator.validarSemanas(semanasPedidas));[m[41m       [m
+[32m+[m[32m        exigirValida(erros);[m[41m                [m
+         base.setUsuarioId(usuario.getId());[m
+         base.setUsuarioNome(usuario.getNome());[m
+         base.setStatus(StatusReserva.CONFIRMADA);[m
+[36m@@ -240,6 +246,10 @@[m [mpublic class ReservaService {[m
+             throw new RegraNegocioException("A reserva " + r.getId() + " não está pendente (status: " + r.getStatus() + ").");[m
+         }[m
+     }[m
+[32m+[m[41m    [m
+[32m+[m[32m    private void exigirValida(List<String> erros) {[m
+[32m+[m[32m        if (!erros.isEmpty()) throw new DadosInvalidosException(erros);[m
+[32m+[m[32m    }[m
+ [m
+     private LocalDateTime agora() {[m
+         return LocalDateTime.now(relogio);[m

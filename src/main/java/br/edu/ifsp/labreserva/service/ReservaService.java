@@ -9,6 +9,7 @@ import br.edu.ifsp.labreserva.model.Reserva;
 import br.edu.ifsp.labreserva.model.enums.Perfil;
 import br.edu.ifsp.labreserva.model.enums.StatusReserva;
 import br.edu.ifsp.labreserva.service.excecao.*;
+import br.edu.ifsp.labreserva.validator.ReservaValidator;
 
 import java.sql.Connection;
 import java.sql.SQLException;
@@ -31,6 +32,7 @@ public class ReservaService {
     private final Clock relogio;
     private final ReservaDAO reservaDAO = new ReservaDAO();
     private final LaboratorioDAO laboratorioDAO = new LaboratorioDAO();
+    private final ReservaValidator validator = new ReservaValidator(); 
 
     public ReservaService(ConnectionFactory fabrica, Clock relogio) {
         this.fabrica = fabrica;
@@ -39,7 +41,8 @@ public class ReservaService {
 
     // Criar reserva avulsa (J05)
     public Reserva reservar(UsuarioLogadoDTO usuario, Reserva r) {
-        r.setUsuarioId(usuario.getId());
+    	exigirValida(validator.validar(r));  
+    	r.setUsuarioId(usuario.getId());
         r.setUsuarioNome(usuario.getNome());
         r.setStatus(usuario.getPerfil() == Perfil.ALUNO ? StatusReserva.PENDENTE : StatusReserva.CONFIRMADA);
 
@@ -69,6 +72,9 @@ public class ReservaService {
         if (!usuario.getPerfil().podeReservaRecorrente()) {
             throw new RegraNegocioException("Reserva recorrente é permitida apenas para professor ou administrador.");
         }
+        List<String> erros = validator.validar(base);                  
+        erros.addAll(validator.validarSemanas(semanasPedidas));       
+        exigirValida(erros);                
         base.setUsuarioId(usuario.getId());
         base.setUsuarioNome(usuario.getNome());
         base.setStatus(StatusReserva.CONFIRMADA);
@@ -239,6 +245,10 @@ public class ReservaService {
         if (r.getStatus() != StatusReserva.PENDENTE) {
             throw new RegraNegocioException("A reserva " + r.getId() + " não está pendente (status: " + r.getStatus() + ").");
         }
+    }
+    
+    private void exigirValida(List<String> erros) {
+        if (!erros.isEmpty()) throw new DadosInvalidosException(erros);
     }
 
     private LocalDateTime agora() {
