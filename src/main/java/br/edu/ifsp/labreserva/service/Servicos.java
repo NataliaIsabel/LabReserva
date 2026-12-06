@@ -9,11 +9,14 @@ public class Servicos {
 
     public static final String ATRIBUTO_CONTEXTO = "servicos";
 
+    private final AuthService auth;
     private final ReservaService reservas;
 
     public Servicos(ConnectionFactory fabrica) {
+        this.auth = new AuthService(fabrica);
         this.reservas = new ReservaService(fabrica, Clock.systemDefaultZone());
     }
 
+    public AuthService auth() { return auth; }
     public ReservaService reservas() { return reservas; }
 }

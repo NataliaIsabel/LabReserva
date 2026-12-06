@@ -1,0 +1,41 @@
+package br.edu.ifsp.labreserva.web;
+
+import br.edu.ifsp.labreserva.dto.UsuarioLogadoDTO;
+import br.edu.ifsp.labreserva.service.Servicos;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
+
+/** Acesso centralizado à sessão e aos serviços (usado por páginas, Commands e filtros). */
+public final class Sessao {
+
+    public static final String USUARIO = "usuarioLogado";
+
+    private Sessao() { }
+
+    public static Servicos servicos(HttpServletRequest req) {
+        return (Servicos) req.getServletContext().getAttribute(Servicos.ATRIBUTO_CONTEXTO);
+    }
+
+    /** Nunca cria sessão. */
+    public static UsuarioLogadoDTO usuario(HttpServletRequest req) {
+        HttpSession s = req.getSession(false);
+        return s == null ? null : (UsuarioLogadoDTO) s.getAttribute(USUARIO);
+    }
+
+    /**
+     * S02/S03: cria a sessão, troca o identificador (proteção contra fixação de sessão)
+     * e guarda só o DTO com id, nome e perfil.
+     */
+    public static void iniciar(HttpServletRequest req, UsuarioLogadoDTO usuario) {
+        HttpSession sessao = req.getSession(true);
+        req.changeSessionId();
+        sessao.setAttribute(USUARIO, usuario);
+    }
+
+    /** S02: logout invalida a sessão. */
+    public static void encerrar(HttpServletRequest req) {
+        HttpSession s = req.getSession(false);
+        if (s != null) s.invalidate();
+    }
+
+}
