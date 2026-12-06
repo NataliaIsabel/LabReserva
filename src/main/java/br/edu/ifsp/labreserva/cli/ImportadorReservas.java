@@ -1,8 +1,9 @@
 package br.edu.ifsp.labreserva.cli;
 
+import br.edu.ifsp.labreserva.dto.LaboratorioDTO;
+import br.edu.ifsp.labreserva.dto.ReservaDTO;
+import br.edu.ifsp.labreserva.dto.ReservaEntradaDTO;
 import br.edu.ifsp.labreserva.dto.UsuarioLogadoDTO;
-import br.edu.ifsp.labreserva.model.Laboratorio;
-import br.edu.ifsp.labreserva.model.Reserva;
 import br.edu.ifsp.labreserva.service.Servicos;
 import br.edu.ifsp.labreserva.service.excecao.AppException;
 
@@ -10,9 +11,6 @@ import java.io.BufferedReader;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.format.DateTimeParseException;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -67,19 +65,19 @@ public class ImportadorReservas {
                     String codigo = c[0].trim().toUpperCase();
                     Long labId = cacheLabs.get(codigo);
                     if (labId == null) {
-                        Laboratorio lab = servicos.laboratorios().buscarPorCodigo(admin, codigo);
+                        LaboratorioDTO lab = servicos.laboratorios().buscarPorCodigo(admin, codigo);
                         labId = lab.getId();
                         cacheLabs.put(codigo, labId);
                     }
-                    Reserva r = new Reserva();
-                    r.setLaboratorioId(labId);
-                    r.setData(data(c[1]));
-                    r.setHoraInicio(hora(c[2]));
-                    r.setHoraFim(hora(c[3]));
-                    r.setParticipantes(Integer.parseInt(c[4].trim()));
-                    r.setFinalidade(c[5].trim());
+                    ReservaEntradaDTO dto = new ReservaEntradaDTO();
+                    dto.setLaboratorioId(labId);
+                    dto.setData(c[1].trim());
+                    dto.setHoraInicio(c[2].trim());
+                    dto.setHoraFim(c[3].trim());
+                    dto.setParticipantes(Integer.valueOf(c[4].trim()));
+                    dto.setFinalidade(c[5].trim());
 
-                    Reserva criada = servicos.reservas().reservar(admin, r);
+                    ReservaDTO criada = servicos.reservas().reservar(admin, dto);
                     ok++;
                     System.out.printf("Linha %d: OK  -> reserva %d (%s %s %s-%s)%n", numeroLinha, criada.getId(),
                             criada.getLaboratorioCodigo(), criada.getData(), criada.getHoraInicio(), criada.getHoraFim());
@@ -94,22 +92,5 @@ public class ImportadorReservas {
             }
         }
         System.out.printf("%nResumo: %d importada(s), %d com erro.%n", ok, erro);
-    }
-
-    /** Texto inválido vira null; o ReservaValidator transforma o null em mensagem. */
-    private static LocalDate data(String texto) {
-        try {
-            return LocalDate.parse(texto.trim());
-        } catch (DateTimeParseException e) {
-            return null;
-        }
-    }
-
-    private static LocalTime hora(String texto) {
-        try {
-            return LocalTime.parse(texto.trim());
-        } catch (DateTimeParseException e) {
-            return null;
-        }
     }
 }

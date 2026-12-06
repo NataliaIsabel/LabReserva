@@ -18,13 +18,13 @@
             <c:forEach var="r" items="${reservas}">
                 <tr>
                     <td><c:out value="${r.laboratorioCodigo}"/></td>
-                    <td>${r.data}</td>
+                    <td>${r.dataExibicao}</td>
                     <td>${r.horaInicio}–${r.horaFim}</td>
                     <td>${r.participantes}</td>
                     <td><c:out value="${r.finalidade}"/><c:if test="${not empty r.grupoRecorrencia}"> <span class="chip">semanal</span></c:if></td>
                     <td><span class="status ${r.status}">${r.status}</span></td>
                     <td>
-                        <c:if test="${r.status.ativa}">
+                        <c:if test="${r.cancelavel}">
                             <form method="post" action="${ctx}/minhas-reservas" onsubmit="return confirm('Cancelar esta reserva?')">
                                 <input type="hidden" name="id" value="${r.id}">
                                 <button type="submit" class="botao perigo pequeno">Cancelar</button>

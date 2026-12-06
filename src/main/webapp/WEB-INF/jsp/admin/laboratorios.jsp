@@ -11,9 +11,9 @@
             <input type="hidden" name="acao" value="salvar">
             <label>Código <input name="codigo" maxlength="10" required placeholder="LAB05" value="<c:out value='${form.codigo}'/>"></label>
             <label>Nome <input name="nome" maxlength="100" required value="<c:out value='${form.nome}'/>"></label>
-            <label>Capacidade <input type="number" name="capacidade" min="1" max="500" required value="${form.capacidade gt 0 ? form.capacidade : ''}"></label>
+            <label>Capacidade <input type="number" name="capacidade" min="1" max="500" required value="<c:out value='${form.capacidade}'/>"></label>
             <label>Recursos <textarea name="recursos" rows="2" maxlength="255"><c:out value="${form.recursos}"/></textarea></label>
-            <label class="marcar"><input type="checkbox" name="ativo" ${form.ativo ? 'checked' : ''}> Ativo (recebe reservas)</label>
+            <label class="marcar"><input type="checkbox" name="ativo" ${form.ativo eq null or form.ativo ? 'checked' : ''}> Ativo (recebe reservas)</label>
             <div class="acoes">
                 <button class="botao" type="submit">Salvar</button>
                 <c:if test="${not empty editandoId}"><a class="botao-link" href="${ctx}/admin/laboratorios">Cancelar edição</a></c:if>

@@ -1,7 +1,8 @@
 package br.edu.ifsp.labreserva.web.page;
 
+import br.edu.ifsp.labreserva.dto.AgendaSemanaDTO;
+import br.edu.ifsp.labreserva.dto.MontadorDTO;
 import br.edu.ifsp.labreserva.dto.UsuarioLogadoDTO;
-import br.edu.ifsp.labreserva.model.Laboratorio;
 import br.edu.ifsp.labreserva.service.excecao.NaoEncontradoException;
 import br.edu.ifsp.labreserva.web.Sessao;
 import jakarta.servlet.ServletException;
@@ -11,9 +12,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.temporal.TemporalAdjusters;
 
 /**
  * Página /agenda: grade da semana (S05: reabre no último laboratório consultado,
@@ -32,25 +30,21 @@ public class AgendaServlet extends PaginaBase {
         Long labId = paramLong(req, "lab");
         if (labId == null) labId = labDoCookie(req);
 
-        Laboratorio lab;
+        AgendaSemanaDTO agenda;
         try {
-            lab = servicos(req).laboratorios().buscarOuPrimeiroAtivo(u, labId);
+            agenda = servicos(req).reservas().agenda(u, labId, MontadorDTO.data(req.getParameter("semana")));
         } catch (NaoEncontradoException e) {
-            if (labId == null) throw e;
-            lab = servicos(req).laboratorios().buscarOuPrimeiroAtivo(u, null); // cookie velho: volta ao padrão
+            if (labId == null) throw e;              // nenhum laboratório cadastrado
+            agenda = servicos(req).reservas().agenda(u, null, null); // cookie velho: volta ao padrão
         }
-        LocalDate referencia = paramData(req, "semana");
-        LocalDate segunda = (referencia == null ? LocalDate.now() : referencia)
-                .with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY));
 
-        Cookie c = new Cookie(COOKIE_LAB, String.valueOf(lab.getId()));
+        Cookie c = new Cookie(COOKIE_LAB, String.valueOf(agenda.getLaboratorio().getId()));
         c.setHttpOnly(true);
         c.setPath(req.getContextPath().isEmpty() ? "/" : req.getContextPath());
         c.setMaxAge(NOVENTA_DIAS);
         resp.addCookie(c);
 
-        req.setAttribute("agenda", new AgendaSemana(lab, segunda,
-                servicos(req).reservas().agenda(u, lab.getId(), segunda, segunda.plusDays(4)), u));
+        req.setAttribute("agenda", agenda);
         req.setAttribute("laboratorios", servicos(req).laboratorios().listarAtivos(u));
         exibir(req, resp, "agenda.jsp");
     }

@@ -7,7 +7,7 @@ import jakarta.servlet.http.HttpSessionListener;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * F06: contagem de usuários on-line.
+ * F06: contagem de usuários on-line exibida no dashboard.
  * Funciona porque a aplicação só cria sessão no login: as JSPs usam
  * session="false" e o FiltroAutenticacao usa getSession(false).
  * Logo, 1 sessão = 1 usuário autenticado. O logout (invalidate) e o

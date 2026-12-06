@@ -17,7 +17,7 @@
                     <td>${r.id}</td>
                     <td><c:out value="${r.usuarioNome}"/></td>
                     <td><c:out value="${r.laboratorioCodigo}"/></td>
-                    <td>${r.data}</td>
+                    <td>${r.dataExibicao}</td>
                     <td>${r.horaInicio}–${r.horaFim}</td>
                     <td>${r.participantes}</td>
                     <td><c:out value="${r.finalidade}"/></td>

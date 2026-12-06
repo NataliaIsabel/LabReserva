@@ -2,6 +2,7 @@ package br.edu.ifsp.labreserva.service;
 
 import br.edu.ifsp.labreserva.dao.ConnectionFactory;
 import br.edu.ifsp.labreserva.dao.UsuarioDAO;
+import br.edu.ifsp.labreserva.dto.MontadorDTO;
 import br.edu.ifsp.labreserva.dto.UsuarioLogadoDTO;
 import br.edu.ifsp.labreserva.model.Usuario;
 import br.edu.ifsp.labreserva.service.excecao.CredenciaisInvalidasException;
@@ -29,7 +30,6 @@ public class AuthServiceImpl implements AuthService {
         if (usuario.isEmpty() || !SenhaHasher.confere(senha, usuario.get().getSenhaHash())) {
             throw new CredenciaisInvalidasException(MENSAGEM_FALHA);
         }
-        Usuario u = usuario.get();
-        return new UsuarioLogadoDTO(u.getId(), u.getNome(), u.getPerfil());   // S03: só id, nome e perfil
+        return MontadorDTO.usuarioLogado(usuario.get());
     }
 }

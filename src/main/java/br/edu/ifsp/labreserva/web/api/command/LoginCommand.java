@@ -1,8 +1,8 @@
 package br.edu.ifsp.labreserva.web.api.command;
 
+import br.edu.ifsp.labreserva.dto.LoginDTO;
 import br.edu.ifsp.labreserva.dto.UsuarioLogadoDTO;
 import br.edu.ifsp.labreserva.web.Sessao;
-import com.google.gson.JsonObject;
 import br.edu.ifsp.labreserva.web.api.ApiContexto;
 import br.edu.ifsp.labreserva.web.api.Command;
 
@@ -10,10 +10,8 @@ import br.edu.ifsp.labreserva.web.api.Command;
 public class LoginCommand implements Command {
     @Override
     public void executar(ApiContexto ctx) throws Exception {
-        JsonObject in = ctx.corpoJson();
-        String email = in.has("email") && !in.get("email").isJsonNull() ? in.get("email").getAsString() : null;
-        String senha = in.has("senha") && !in.get("senha").isJsonNull() ? in.get("senha").getAsString() : null;
-        UsuarioLogadoDTO usuario = ctx.servicos().auth().autenticar(email, senha);
+        LoginDTO in = ctx.corpo(LoginDTO.class);
+        UsuarioLogadoDTO usuario = ctx.servicos().auth().autenticar(in.getEmail(), in.getSenha());
         Sessao.iniciar(ctx.req(), usuario);   // mesma regra da página: troca o id da sessão
         ctx.ok(usuario);
     }

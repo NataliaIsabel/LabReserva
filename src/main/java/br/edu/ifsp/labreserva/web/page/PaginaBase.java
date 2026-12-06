@@ -2,7 +2,8 @@ package br.edu.ifsp.labreserva.web.page;
 
 import br.edu.ifsp.labreserva.dto.UsuarioLogadoDTO;
 import br.edu.ifsp.labreserva.service.Servicos;
-import br.edu.ifsp.labreserva.service.excecao.*;
+import br.edu.ifsp.labreserva.service.excecao.AppException;
+import br.edu.ifsp.labreserva.service.excecao.DadosInvalidosException;
 import br.edu.ifsp.labreserva.web.Sessao;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServlet;
@@ -10,9 +11,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 import java.io.IOException;
-import java.time.LocalDate;
-import java.time.LocalTime;
-import java.time.format.DateTimeParseException;
 import java.util.List;
 
 /** Utilidades comuns aos Page Controllers (W04). Nenhuma regra de negócio aqui. */
@@ -41,27 +39,6 @@ public abstract class PaginaBase extends HttpServlet {
     protected void mostrarErros(HttpServletRequest req, AppException e) {
         List<String> erros = e instanceof DadosInvalidosException d ? d.getErros() : List.of(e.getMessage());
         req.setAttribute("erros", erros);
-    }
-
-    /** Texto inválido vira null; o ReservaValidator transforma o null em mensagem. */
-    protected static LocalDate paramData(HttpServletRequest req, String nome) {
-        String v = req.getParameter(nome);
-        if (v == null || v.isBlank()) return null;
-        try {
-            return LocalDate.parse(v.trim());
-        } catch (DateTimeParseException e) {
-            return null;
-        }
-    }
-
-    protected static LocalTime paramHora(HttpServletRequest req, String nome) {
-        String v = req.getParameter(nome);
-        if (v == null || v.isBlank()) return null;
-        try {
-            return LocalTime.parse(v.trim());
-        } catch (DateTimeParseException e) {
-            return null;
-        }
     }
 
     protected static Long paramLong(HttpServletRequest req, String nome) {
