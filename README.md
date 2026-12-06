@@ -17,21 +17,45 @@ Também existe uma **API REST** com as mesmas operações e uma **API pública**
 | Item | Versão |
 |---|---|
 | Banco de dados | **MySQL 8** (8.0.16+ por causa das restrições `CHECK`) |
-| Java | 17 ou superior |
+| Java | 17 ou superior (testado com 21) |
 | Servidor | Apache Tomcat 11 |
 | Driver JDBC | mysql-connector-j 8.4.0 |
 | JSTL | Jakarta JSTL 3.0 (API 3.0.2 + implementação GlassFish 3.0.1) |
 | JSON | Gson 2.11.0 |
 | Build | Maven 3.9 |
+| Pool | Tomcat DBCP2 (embutido no Tomcat) |
 
 ## Como executar
 
-1. Crie o banco com os dados de teste: `mysql -u root -p < schema.sql`. O script recria o banco `labreserva` e cria o usuário de aplicação `labreserva` (senha de teste `labreserva123`). As datas das reservas de teste são relativas ao dia da execução.
-2. Copie `mysql-connector-j-8.4.0.jar` para `TOMCAT/lib`.
-3. Se o seu banco não estiver em `localhost:3306`, ajuste os `context-param` `db.url`, `db.usuario` e `db.senha` no `web.xml`.
-4. `mvn clean package` e copie `target/labreserva.war` para `TOMCAT/webapps`. Acesse `http://localhost:8080/labreserva`.
+**1. Banco de dados.** Com o MySQL rodando, execute o script como root. Ele recria o banco `labreserva`, cria o usuário de aplicação `labreserva` (senha de teste `labreserva123`) e insere os dados de teste:
 
-Nesta entrega a conexão é aberta por `DriverManager` (`dao.ConexaoDireta`). Na entrega final ela passa a vir de um pool por JNDI.
+```bash
+mysql -u root -p < schema.sql
+```
+
+As datas das reservas de teste são relativas ao dia em que o script roda (a "próxima segunda-feira" é a referência). Por isso a coleção do Postman funciona em qualquer data, desde que o banco tenha acabado de ser criado.
+
+**2. Driver no Tomcat.** Copie `mysql-connector-j-8.4.0.jar` para `TOMCAT/lib`. O pool JNDI é criado pelo Tomcat, então o driver precisa estar no classpath do servidor, não só no WAR.
+
+**3. DataSource.** O arquivo `src/main/webapp/META-INF/context.xml` já declara `jdbc/LabReservaDB` apontando para `localhost:3306/labreserva`. Ajuste URL, usuário e senha se o seu banco for diferente.
+
+**4. Build e deploy.**
+
+```bash
+mvn clean package
+cp target/labreserva.war TOMCAT/webapps/
+# acesse http://localhost:8080/labreserva
+```
+
+No console do Tomcat deve aparecer a linha `[LabReserva] ... banco OK: MySQL ...`, registrada pelo `AppListener`.
+
+**5. Importador de linha de comando.** Copie `db.properties.exemplo` para `db.properties` (que não vai para o Git), ajuste as credenciais e rode:
+
+```bash
+mvn compile exec:java -Dexec.args="exemplos/reservas-semestre.csv admin@labreserva.edu.br admin123"
+```
+
+O CSV usa `;` como separador e tem o cabeçalho `laboratorio;data;hora_inicio;hora_fim;participantes;finalidade`. O importador mostra o resultado de cada linha e continua depois de erros. Ajuste as datas do arquivo de exemplo para os próximos 30 dias antes de rodar.
 
 ### Usuários de teste
 
@@ -51,20 +75,35 @@ São senhas de teste. O banco guarda apenas o hash PBKDF2 (`SenhaHasher`).
 ### Camadas
 
 ```
- Navegador (JSP)               Cliente REST
-       |                             |
- Page Controllers (web.page)   FrontController + Commands (web.api)
-       \_____________________________/
-                     |
-        Serviços (service) ── Validators (validator)
-        regras da seção 2 e transações
-                     |
-        DAOs (dao) – só SQL com PreparedStatement
-                     |
-                   MySQL
+ Navegador (JSP)        Postman / cliente REST        Terminal (CSV)
+       |                         |                          |
+ Page Controllers          FrontController + Commands   ImportadorReservas
+ (web.page)                (web.api)                    (cli)
+       \_________________________|__________________________/
+                                 |
+                 Service Layer (service) ── Validators (validator)
+                 regras de negócio, perfis,  formato dos dados
+                 transações, conversão DTO
+                                 |
+                       DAOs (dao) – só SQL com PreparedStatement
+                                 |
+                ConnectionFactory: JNDI (web) | DriverManager (CLI)
+                                 |
+                              MySQL
 ```
 
-As JSPs ficam em `WEB-INF/jsp`, usam apenas EL e JSTL (scriptlets estão desativados no `web.xml`) e não contêm SQL nem regras. Os Page Controllers só leem parâmetros, chamam o serviço e escolhem entre `forward` (erro de validação) e `redirect` (sucesso, padrão PRG).
+As três "portas de entrada" (páginas, API e importador) chamam **os mesmos métodos** de serviço. Page Controllers e Commands só traduzem HTTP em chamadas de serviço e o resultado em HTML ou JSON. Nenhuma classe de `service` importa `jakarta.servlet`; o usuário autenticado chega como parâmetro (`UsuarioLogadoDTO`).
+
+Falhas viram exceções da aplicação, mapeadas em `MapeadorErros`:
+
+| Exceção | HTTP | Exemplo |
+|---|---|---|
+| `DadosInvalidosException` | 400 | finalidade com 3 caracteres, hora 08:30 |
+| `CredenciaisInvalidasException` | 401 | login inválido |
+| `AcessoNegadoException` | 403 | aluno pedindo reserva recorrente |
+| `NaoEncontradoException` | 404 | reserva ou laboratório inexistente |
+| `ConflitoHorarioException` | 409 | faixa já ocupada |
+| `RegraNegocioException` | 422 | antecedência, duração, limite de reservas, prazo de cancelamento |
 
 ### Ordem dos filtros (F05)
 
@@ -77,7 +116,7 @@ Declarada nos `<filter-mapping>` do `web.xml` (os filtros não usam `@WebFilter`
 
 ### Onde ficam as transações
 
-Toda transação é aberta e fechada pela classe `service.Transacao`: ela pega a conexão, desliga o autocommit, faz `commit` no fim ou `rollback` em qualquer exceção (inclusive de regra de negócio) e fecha a conexão. Os DAOs recebem a `Connection` como parâmetro e nunca abrem nem fecham conexões, então vários DAOs participam da mesma transação.
+Toda transação é aberta e fechada pela classe `service.Transacao`: ela pega a conexão, desliga o autocommit, faz `commit` no fim ou `rollback` em qualquer exceção (inclusive de regra de negócio) e devolve a conexão ao pool com o estado original. Os DAOs recebem a `Connection` como parâmetro e nunca abrem nem fecham conexões, então vários DAOs participam da mesma transação.
 
 - **J05 – criar reserva:** o primeiro comando da transação é `SELECT ... FROM laboratorios WHERE id = ? FOR UPDATE`, que trava a linha do laboratório. Uma segunda requisição para o mesmo laboratório espera o `commit` da primeira; como o isolamento é `READ COMMITTED`, ela então enxerga a reserva recém-gravada e recebe 409. Testamos com 12 requisições simultâneas para a mesma faixa: 1 resposta 201 e 11 respostas 409.
 - **J06 – recorrência:** todas as ocorrências são verificadas antes do primeiro `INSERT`. Se alguma falhar, lança-se a exceção com as datas problemáticas e nada é gravado. Se um `INSERT` falhar no meio, o rollback desfaz os anteriores.
@@ -93,6 +132,10 @@ O último laboratório consultado vai no cookie `ultimoLab` (90 dias, HttpOnly),
 
 O mesmo raciocínio vale para o cookie `lembrarEmail` (S04), que guarda só o e-mail por 30 dias.
 
+### Conexão do importador (N02)
+
+Dentro do Tomcat, as conexões vêm do pool por lookup JNDI (`JndiConnectionFactory`, nome `java:comp/env/jdbc/LabReservaDB`). O importador roda **fora** do Tomcat, com `main`, onde não existe contexto JNDI nem pool. Por isso ele usa outra implementação da mesma interface `ConnectionFactory`: `cli.ConexaoLinhaDeComando`, que abre conexões com `DriverManager` usando url, usuário e senha lidos de `db.properties`. É a única classe do projeto que usa `DriverManager`, e ela nunca é carregada pela aplicação web. Os serviços não sabem de onde vem a conexão, por isso funcionam igual nos dois ambientes.
+
 ### Contagem de usuários on-line
 
 O `SessaoListener` conta sessões criadas e destruídas. Para que "sessão" signifique "usuário logado", a aplicação só cria sessão no login: todas as JSPs usam `session="false"` e os filtros usam `getSession(false)`. O logout chama `invalidate()` e a mensagem "Você saiu" vai por parâmetro (`?saiu=1`), não por sessão.
@@ -105,3 +148,9 @@ O `SessaoListener` conta sessões criadas e destruídas. Para que "sessão" sign
 - **400 × 422:** formato inválido (campos vazios, hora não cheia, finalidade fora de 5 a 200 caracteres) é 400; regras de negócio (dia útil, horário de funcionamento, antecedência, duração, capacidade, limite de reservas, prazo de cancelamento, laboratório inativo) são 422; conflito de horário é 409.
 - **Ocupação da semana:** horas de reservas CONFIRMADAS sobre 80 h (5 dias × 16 h). Os "mais usados" contam reservas confirmadas; o "horário de maior procura" conta todos os pedidos.
 
+## Autores
+
+| Nome completo | Prontuário | Temas |
+|---|---|---|
+| NOME COMPLETO 1 | AQ000000-0 | JDBC e transações (J), Filtros e listeners (F), Service Layer (L), JNDI e pool (N) |
+| NOME COMPLETO 2 | AQ000000-0 | Padrões web (W), Sessões e cookies (S), DTO (D), API e Postman (A) |
