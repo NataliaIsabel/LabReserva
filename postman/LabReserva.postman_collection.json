@@ -1,0 +1,1502 @@
+{
+  "info": {
+    "_postman_id": "a7d84b61-f227-47a9-b3b1-81e9456b424c",
+    "name": "LabReserva",
+    "description": "API do LabReserva (Desenvolvimento Web 2.0 - IFSP Araraquara).\n\nRode no Collection Runner, em ordem, logo depois de executar o schema.sql (banco recém-criado). As datas são calculadas automaticamente a partir do dia da execução.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Datas relativas ao dia da execução, iguais às do schema.sql (@seg = próxima segunda)",
+          "function fmt(d) { const p = n => String(n).padStart(2, \"0\"); return d.getFullYear() + \"-\" + p(d.getMonth() + 1) + \"-\" + p(d.getDate()); }",
+          "const hoje = new Date(); hoje.setHours(12, 0, 0, 0);",
+          "const seg = new Date(hoje); seg.setDate(hoje.getDate() + (7 - ((hoje.getDay() + 6) % 7)));",
+          "const mais = n => { const d = new Date(seg); d.setDate(seg.getDate() + n); return fmt(d); };",
+          "pm.collectionVariables.set(\"seg\", fmt(seg));",
+          "pm.collectionVariables.set(\"ter\", mais(1));",
+          "pm.collectionVariables.set(\"qua\", mais(2));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "seg",
+      "value": ""
+    },
+    {
+      "key": "ter",
+      "value": ""
+    },
+    {
+      "key": "qua",
+      "value": ""
+    },
+    {
+      "key": "reservaAlunoId",
+      "value": ""
+    },
+    {
+      "key": "labNovoId",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 Público",
+      "item": [
+        {
+          "name": "Agenda pública do LAB01 (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Só faixas ocupadas, sem dados pessoais\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.faixasOcupadas).to.be.an(\"array\").that.is.not.empty;",
+                  "    const texto = JSON.stringify(j);",
+                  "    [\"finalidade\", \"usuarioNome\", \"email\", \"nome\\\":\\\"Carlos\"].forEach(c => pm.expect(texto).to.not.include(c));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/publico/agenda?lab=LAB01&data={{seg}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "publico",
+                "agenda"
+              ],
+              "query": [
+                {
+                  "key": "lab",
+                  "value": "LAB01"
+                },
+                {
+                  "key": "data",
+                  "value": "{{seg}}"
+                }
+              ]
+            },
+            "description": "D03: sem login. Não expõe nome, e-mail nem finalidade."
+          }
+        },
+        {
+          "name": "Agenda pública de laboratório inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/publico/agenda?lab=LAB99&data={{seg}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "publico",
+                "agenda"
+              ],
+              "query": [
+                {
+                  "key": "lab",
+                  "value": "LAB99"
+                },
+                {
+                  "key": "data",
+                  "value": "{{seg}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Autenticação",
+      "item": [
+        {
+          "name": "Me sem login (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": "F02: a API responde 401 em JSON."
+          }
+        },
+        {
+          "name": "Login com senha errada (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });",
+                  "pm.test(\"Mensagem genérica\", function () { pm.expect(pm.response.json().erro).to.eql(\"E-mail ou senha inválidos.\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{alunoEmail}}\",\n  \"senha\": \"senha-errada\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login com e-mail inexistente (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });",
+                  "pm.test(\"Mesma mensagem da senha errada (S01)\", function () { pm.expect(pm.response.json().erro).to.eql(\"E-mail ou senha inválidos.\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"ninguem@labreserva.edu.br\",\n  \"senha\": \"x\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Login aluno (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Perfil correto e sem senha na resposta\", function () { const j = pm.response.json(); pm.expect(j.perfil).to.eql(\"ALUNO\"); pm.expect(j).to.not.have.property(\"senha\"); pm.expect(j).to.not.have.property(\"senhaHash\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{alunoEmail}}\",\n  \"senha\": \"{{alunoSenha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Me logado (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Sessão guarda só id, nome e perfil\", function () { pm.expect(Object.keys(pm.response.json()).sort()).to.eql([\"id\",\"nome\",\"perfil\"]); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Reservas (aluno)",
+      "item": [
+        {
+          "name": "Criar reserva com dados inválidos (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });",
+                  "pm.test(\"Lista todos os erros de uma vez\", function () { const e = pm.response.json().erro; pm.expect(e).to.include(\"hora cheia\"); pm.expect(e).to.include(\"finalidade\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": 1,\n  \"data\": \"{{ter}}\",\n  \"horaInicio\": \"08:30\",\n  \"horaFim\": \"10:00\",\n  \"participantes\": 3,\n  \"finalidade\": \"abc\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Criar reserva acima de 2 h para aluno (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () { pm.response.to.have.status(422); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": 1,\n  \"data\": \"{{ter}}\",\n  \"horaInicio\": \"08:00\",\n  \"horaFim\": \"11:00\",\n  \"participantes\": 3,\n  \"finalidade\": \"Estudo em grupo de Java\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Criar reserva como aluno (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Aluno: nasce PENDENTE e devolve o id gerado\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j.status).to.eql(\"PENDENTE\");",
+                  "    pm.expect(j.id).to.be.a(\"number\");",
+                  "    pm.collectionVariables.set(\"reservaAlunoId\", j.id);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": 1,\n  \"data\": \"{{ter}}\",\n  \"horaInicio\": \"08:00\",\n  \"horaFim\": \"10:00\",\n  \"participantes\": 3,\n  \"finalidade\": \"Estudo em grupo de Java\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Criar reserva em horário ocupado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": 1,\n  \"data\": \"{{ter}}\",\n  \"horaInicio\": \"09:00\",\n  \"horaFim\": \"11:00\",\n  \"participantes\": 2,\n  \"finalidade\": \"Revisão de Banco de Dados\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reserva recorrente como aluno (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/recorrentes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "recorrentes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": 2,\n  \"data\": \"{{qua}}\",\n  \"horaInicio\": \"08:00\",\n  \"horaFim\": \"10:00\",\n  \"participantes\": 2,\n  \"finalidade\": \"Monitoria semanal\",\n  \"semanas\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Listar minhas reservas (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Contém a reserva criada\", function () { pm.expect(pm.response.json().map(r => r.id)).to.include(pm.collectionVariables.get(\"reservaAlunoId\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Cancelar reserva inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "999999"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Dashboard como aluno (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dashboard"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Logout aluno (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Reservas (professor)",
+      "item": [
+        {
+          "name": "Login professor (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Perfil correto e sem senha na resposta\", function () { const j = pm.response.json(); pm.expect(j.perfil).to.eql(\"PROFESSOR\"); pm.expect(j).to.not.have.property(\"senha\"); pm.expect(j).to.not.have.property(\"senhaHash\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{professorEmail}}\",\n  \"senha\": \"{{professorSenha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reserva recorrente por 4 semanas (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"4 ocorrências confirmadas, mesmo grupo\", function () {",
+                  "    const j = pm.response.json();",
+                  "    pm.expect(j).to.have.lengthOf(4);",
+                  "    pm.expect(new Set(j.map(r => r.grupoRecorrencia)).size).to.eql(1);",
+                  "    j.forEach(r => pm.expect(r.status).to.eql(\"CONFIRMADA\"));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/recorrentes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "recorrentes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": 3,\n  \"data\": \"{{qua}}\",\n  \"horaInicio\": \"14:00\",\n  \"horaFim\": \"16:00\",\n  \"participantes\": 12,\n  \"finalidade\": \"Aula prática de Eletrônica\",\n  \"semanas\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reserva recorrente com conflito: nada é gravado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });",
+                  "pm.test(\"Informa a data que falhou\", function () { pm.expect(pm.response.json().erro).to.include(pm.collectionVariables.get(\"seg\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/recorrentes",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "recorrentes"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": 1,\n  \"data\": \"{{seg}}\",\n  \"horaInicio\": \"08:00\",\n  \"horaFim\": \"10:00\",\n  \"participantes\": 20,\n  \"finalidade\": \"Aula de Estruturas de Dados\",\n  \"semanas\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Cancelar reserva de outro usuário (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 403\", function () { pm.response.to.have.status(403); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/{{reservaAlunoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "{{reservaAlunoId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Logout professor (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Administração",
+      "item": [
+        {
+          "name": "Login admin (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Perfil correto e sem senha na resposta\", function () { const j = pm.response.json(); pm.expect(j.perfil).to.eql(\"ADMIN\"); pm.expect(j).to.not.have.property(\"senha\"); pm.expect(j).to.not.have.property(\"senhaHash\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{adminEmail}}\",\n  \"senha\": \"{{adminSenha}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Listar laboratórios, inclusive inativos (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Admin vê o LAB04 inativo\", function () { pm.expect(pm.response.json().map(l => l.codigo)).to.include(\"LAB04\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/laboratorios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "laboratorios"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Criar laboratório inválido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/laboratorios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "laboratorios"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"x\",\n  \"nome\": \"\",\n  \"capacidade\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Criar laboratório (201)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "pm.test(\"Devolve o id gerado\", function () { const j = pm.response.json(); pm.expect(j.id).to.be.a(\"number\"); pm.collectionVariables.set(\"labNovoId\", j.id); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/laboratorios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "laboratorios"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"LAB05\",\n  \"nome\": \"Laboratório de Robótica\",\n  \"capacidade\": 12,\n  \"recursos\": \"Kits Arduino e impressora 3D\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Atualizar laboratório (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Nome atualizado\", function () { pm.expect(pm.response.json().nome).to.eql(\"Laboratório de Robótica e IoT\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/laboratorios/{{labNovoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "laboratorios",
+                "{{labNovoId}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"LAB05\",\n  \"nome\": \"Laboratório de Robótica e IoT\",\n  \"capacidade\": 16,\n  \"recursos\": \"Kits Arduino, ESP32 e impressora 3D\",\n  \"ativo\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Atualizar laboratório inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/laboratorios/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "laboratorios",
+                "999999"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"codigo\": \"LAB98\",\n  \"nome\": \"Não existe\",\n  \"capacidade\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Reservar laboratório inativo (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 422\", function () { pm.response.to.have.status(422); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"laboratorioId\": 4,\n  \"data\": \"{{ter}}\",\n  \"horaInicio\": \"10:00\",\n  \"horaFim\": \"12:00\",\n  \"participantes\": 5,\n  \"finalidade\": \"Teste em laboratório inativo\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "Aprovar reserva do aluno (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/{{reservaAlunoId}}/aprovar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "{{reservaAlunoId}}",
+                "aprovar"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Aprovar pendente que conflita com confirmada (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", function () { pm.response.to.have.status(409); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/3/aprovar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "3",
+                "aprovar"
+              ]
+            },
+            "description": "J07: a reserva 3 do schema.sql sobrepõe a reserva 1, já confirmada."
+          }
+        },
+        {
+          "name": "Aprovar reserva inexistente (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/999999/aprovar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "999999",
+                "aprovar"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Recusar pendente (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/2/recusar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "2",
+                "recusar"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Listar pendentes com filtro (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Só pendentes\", function () { pm.response.json().forEach(r => pm.expect(r.status).to.eql(\"PENDENTE\")); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas?status=PENDENTE",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "PENDENTE"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Dashboard (200)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"DTO agregado completo\", function () {",
+                  "    const j = pm.response.json();",
+                  "    [\"ocupacaoSemana\", \"reservasPorStatus\", \"laboratoriosMaisUsados\", \"horarioMaiorProcura\", \"usuariosOnline\"].forEach(k => pm.expect(j).to.have.property(k));",
+                  "    pm.expect(j.laboratoriosMaisUsados.length).to.be.at.most(3);",
+                  "    pm.expect(j.usuariosOnline).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/dashboard?data={{seg}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "dashboard"
+              ],
+              "query": [
+                {
+                  "key": "data",
+                  "value": "{{seg}}"
+                }
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Cancelar reserva do aluno como admin (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/reservas/{{reservaAlunoId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "reservas",
+                "{{reservaAlunoId}}"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Logout admin (204)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "logout"
+              ]
+            },
+            "description": ""
+          }
+        },
+        {
+          "name": "Me após logout (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Erro no formato {\\\"erro\\\": ...}\", function () { pm.expect(pm.response.json()).to.have.property(\"erro\"); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "auth",
+                "me"
+              ]
+            },
+            "description": ""
+          }
+        }
+      ]
+    }
+  ]
+}
