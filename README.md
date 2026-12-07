@@ -2,6 +2,8 @@
 
 Sistema web de reserva de laboratórios do IFSP – Campus Araraquara, desenvolvido como projeto final de **Desenvolvimento Web 2.0**. Substitui as planilhas e mensagens usadas hoje: cada laboratório tem uma agenda semanal, os pedidos passam por aprovação e o administrador acompanha um painel de uso.
 
+---
+
 ### O que cada perfil pode fazer
 
 | Perfil | Pode | Limites |
@@ -11,6 +13,8 @@ Sistema web de reserva de laboratórios do IFSP – Campus Araraquara, desenvolv
 | **ADMIN** | Tudo, mais aprovar/recusar, cadastrar laboratórios e ver o dashboard | Pode cancelar qualquer reserva a qualquer momento. |
 
 Também existe uma **API REST** com as mesmas operações e uma **API pública** que mostra a agenda sem login e sem revelar quem reservou.
+
+---
 
 ## Tecnologias
 
@@ -25,9 +29,13 @@ Também existe uma **API REST** com as mesmas operações e uma **API pública**
 | Build | Maven 3.9 |
 | Pool | Tomcat DBCP2 (embutido no Tomcat) |
 
+---
+
 ## Como executar
 
-**1. Banco de dados.** Com o MySQL rodando, execute o script como root. Ele recria o banco `labreserva`, cria o usuário de aplicação `labreserva` (senha de teste `labreserva123`) e insere os dados de teste:
+### 1. Banco de dados
+
+Com o MySQL rodando, execute o script como root. Ele recria o banco `labreserva`, cria o usuário de aplicação `labreserva` (senha de teste `labreserva123`) e insere os dados de teste:
 
 ```bash
 mysql -u root -p < schema.sql
@@ -35,11 +43,15 @@ mysql -u root -p < schema.sql
 
 As datas das reservas de teste são relativas ao dia em que o script roda (a "próxima segunda-feira" é a referência). Por isso a coleção do Postman funciona em qualquer data, desde que o banco tenha acabado de ser criado.
 
-**2. Driver no Tomcat.** Copie `mysql-connector-j-8.4.0.jar` para `TOMCAT/lib`. O pool JNDI é criado pelo Tomcat, então o driver precisa estar no classpath do servidor, não só no WAR.
+### 2. Driver no Tomcat
 
-**3. DataSource.** O arquivo `src/main/webapp/META-INF/context.xml` já declara `jdbc/LabReservaDB` apontando para `localhost:3306/labreserva`. Ajuste URL, usuário e senha se o seu banco for diferente.
+Copie `mysql-connector-j-8.4.0.jar` para `TOMCAT/lib`. O pool JNDI é criado pelo Tomcat, então o driver precisa estar no classpath do servidor, não só no WAR.
 
-**4. Build e deploy.**
+### 3. DataSource
+
+O arquivo `src/main/webapp/META-INF/context.xml` já declara `jdbc/LabReservaDB` apontando para `localhost:3306/labreserva`. Ajuste URL, usuário e senha se o seu banco for diferente.
+
+### 4. Build e deploy
 
 ```bash
 mvn clean package
@@ -49,13 +61,17 @@ cp target/labreserva.war TOMCAT/webapps/
 
 No console do Tomcat deve aparecer a linha `[LabReserva] ... banco OK: MySQL ...`, registrada pelo `AppListener`.
 
-**5. Importador de linha de comando.** Copie `db.properties.exemplo` para `db.properties` (que não vai para o Git), ajuste as credenciais e rode:
+### 5. Importador de linha de comando
+
+Copie `db.properties.exemplo` para `db.properties` (que não vai para o Git), ajuste as credenciais e rode:
 
 ```bash
 mvn compile exec:java -Dexec.args="exemplos/reservas-semestre.csv admin@labreserva.edu.br admin123"
 ```
 
 O CSV usa `;` como separador e tem o cabeçalho `laboratorio;data;hora_inicio;hora_fim;participantes;finalidade`. O importador mostra o resultado de cada linha e continua depois de erros. Ajuste as datas do arquivo de exemplo para os próximos 30 dias antes de rodar.
+
+---
 
 ### Usuários de teste
 
@@ -70,26 +86,28 @@ O CSV usa `;` como separador e tem o cabeçalho `laboratorio;data;hora_inicio;ho
 
 São senhas de teste. O banco guarda apenas o hash PBKDF2 (`SenhaHasher`).
 
+---
+
 ## Arquitetura
 
 ### Camadas
 
-```
- Navegador (JSP)        Postman / cliente REST        Terminal (CSV)
-       |                         |                          |
- Page Controllers          FrontController + Commands   ImportadorReservas
- (web.page)                (web.api)                    (cli)
-       \_________________________|__________________________/
-                                 |
-                 Service Layer (service) ── Validators (validator)
-                 regras de negócio, perfis,  formato dos dados
-                 transações, conversão DTO
-                                 |
-                       DAOs (dao) – só SQL com PreparedStatement
-                                 |
-                ConnectionFactory: JNDI (web) | DriverManager (CLI)
-                                 |
-                              MySQL
+```text
+Navegador (JSP)        Postman / cliente REST        Terminal (CSV)
+      |                         |                          |
+Page Controllers          FrontController + Commands   ImportadorReservas
+(web.page)                (web.api)                    (cli)
+      \_________________________|_________________________/
+                                |
+                Service Layer (service) ── Validators (validator)
+                regras de negócio, perfis,  formato dos dados
+                transações, conversão DTO
+                                |
+                      DAOs (dao) – só SQL com PreparedStatement
+                                |
+               ConnectionFactory: JNDI (web) | DriverManager (CLI)
+                                |
+                             MySQL
 ```
 
 As três "portas de entrada" (páginas, API e importador) chamam **os mesmos métodos** de serviço. Page Controllers e Commands só traduzem HTTP em chamadas de serviço e o resultado em HTML ou JSON. Nenhuma classe de `service` importa `jakarta.servlet`; o usuário autenticado chega como parâmetro (`UsuarioLogadoDTO`).
@@ -148,9 +166,56 @@ O `SessaoListener` conta sessões criadas e destruídas. Para que "sessão" sign
 - **400 × 422:** formato inválido (campos vazios, hora não cheia, finalidade fora de 5 a 200 caracteres) é 400; regras de negócio (dia útil, horário de funcionamento, antecedência, duração, capacidade, limite de reservas, prazo de cancelamento, laboratório inativo) são 422; conflito de horário é 409.
 - **Ocupação da semana:** horas de reservas CONFIRMADAS sobre 80 h (5 dias × 16 h). Os "mais usados" contam reservas confirmadas; o "horário de maior procura" conta todos os pedidos.
 
-## Autores
+---
 
-| Nome completo | Prontuário | Temas |
-|---|---|---|
-| NOME COMPLETO 1 | AQ000000-0 | JDBC e transações (J), Filtros e listeners (F), Service Layer (L), JNDI e pool (N) |
-| NOME COMPLETO 2 | AQ000000-0 | Padrões web (W), Sessões e cookies (S), DTO (D), API e Postman (A) |
+## API e Postman
+
+1. No Postman, **Import** → selecione `postman/LabReserva.postman_collection.json` e `postman/LabReserva.postman_environment.json`.
+2. Escolha o ambiente **LabReserva - local** no canto superior direito.
+3. Recrie o banco (`mysql -u root -p < schema.sql`) e reinicie o Tomcat.
+4. Clique com o botão direito na coleção → **Run collection** → **Run LabReserva**.
+
+A coleção tem 37 requisições em 5 pastas (Público, Autenticação, Reservas do aluno, Reservas do professor, Administração), com 72 testes cobrindo 200, 201, 204, 400, 401, 403, 404, 409 e 422. Ela troca de usuário com login/logout, então precisa rodar em ordem.
+
+![Resultado do Collection Runner](docs/prints/postman-runner.png)
+
+| Método | Endpoint | Acesso | Status |
+|---|---|---|---|
+| POST | /api/auth/login | todos | 200 · 401 |
+| POST | /api/auth/logout | logado | 204 |
+| GET | /api/auth/me | logado | 200 · 401 |
+| GET | /api/laboratorios | logado | 200 |
+| POST | /api/laboratorios | ADMIN | 201 · 400 · 403 |
+| PUT | /api/laboratorios/{id} | ADMIN | 200 · 400 · 403 · 404 |
+| GET | /api/reservas?status=&laboratorio= | logado | 200 |
+| POST | /api/reservas | logado | 201 · 400 · 409 · 422 |
+| POST | /api/reservas/recorrentes | PROFESSOR/ADMIN | 201 · 400 · 403 · 409 · 422 |
+| DELETE | /api/reservas/{id} | dono/ADMIN | 204 · 403 · 404 · 422 |
+| PATCH | /api/reservas/{id}/aprovar | ADMIN | 204 · 403 · 404 · 409 |
+| PATCH | /api/reservas/{id}/recusar | ADMIN | 204 · 403 · 404 |
+| GET | /api/dashboard?data= | ADMIN | 200 · 403 |
+| GET | /api/publico/agenda?lab=&data= | sem login | 200 · 404 |
+
+Erros sempre saem como `{"erro": "mensagem"}`.
+
+---
+
+## Telas
+
+| Login | Agenda |
+|---|---|
+| ![Login](docs/prints/login.png) | ![Agenda](docs/prints/agenda.png) |
+
+| Nova reserva | Minhas reservas |
+|---|---|
+| ![Nova reserva](docs/prints/nova-reserva.png) | ![Minhas reservas](docs/prints/minhas-reservas.png) |
+
+| Pendentes (admin) | Laboratórios (admin) |
+|---|---|
+| ![Pendentes](docs/prints/pendentes.png) | ![Laboratórios](docs/prints/laboratorios.png) |
+
+| Dashboard (admin) |
+|---|
+| ![Dashboard](docs/prints/dashboard.png) |
+
+---
