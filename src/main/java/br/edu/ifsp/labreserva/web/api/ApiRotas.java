@@ -49,6 +49,9 @@ public final class ApiRotas {
         registrar("DELETE", "/reservas/{id}",            new CancelarReservaCommand());
         registrar("PATCH",  "/reservas/{id}/aprovar",    new AprovarReservaCommand());
         registrar("PATCH",  "/reservas/{id}/recusar",    new RecusarReservaCommand());
+        // ---- admin e público
+        registrar("GET",    "/dashboard",                new DashboardCommand());
+        registrar("GET",    "/publico/agenda",           new AgendaPublicaCommand());
     }
 
     private void registrar(String metodo, String caminho, Command command) {
